@@ -3,7 +3,7 @@
 Review of commit `daac907`. Written so that whoever picks this up next, human or agent, can see what
 was found, how sure we are, what is fixed and what is still open.
 
-**How it was checked:** source read in full; key claims re-run on CPU with this repo's own functions
+**How it was checked:** every source module read (constant word lists and notebook boilerplate skimmed); key claims re-run on CPU with this repo's own functions
 or a tiny random model; reported numbers re-read from `results/`. **Not checked:** anything that needs
 a GPU or the corpus files, which are not in the repo. That includes how Liger and bitsandbytes behave
 during training, and real token counts.
