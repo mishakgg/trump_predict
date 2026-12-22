@@ -26,6 +26,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from slf.header_budget import encode_speech_prefix
+
 logger = logging.getLogger(__name__)
 
 
@@ -140,10 +142,10 @@ def evaluate_causal_ttt(
         txt = str(d.get("trump_text") or "").strip()
         if not txt:
             continue
-        hdr_ids = tok.encode(f"{hdr}\n\n[TRUMP]: ", add_special_tokens=False) if hdr else tok.encode("[TRUMP]: ", add_special_tokens=False)
+        hdr_ids = encode_speech_prefix(tok, hdr, 1024)
         body_ids = tok.encode(txt, add_special_tokens=False)
         if len(body_ids) >= min_tokens:
-            long_docs.append((d, hdr_ids[:1024], body_ids))
+            long_docs.append((d, hdr_ids, body_ids))
     long_docs = long_docs[:max_speeches]
     logger.info("Causal TTT eval on %d long speeches (>= %d tokens, chunk=%d)", len(long_docs), min_tokens, chunk_tokens)
 
