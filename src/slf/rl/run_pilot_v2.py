@@ -47,6 +47,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
     p = argparse.ArgumentParser(description="Run Arm A v2 Optimized RL Context Selection autonomously.")
     p.add_argument("--project-root", type=Path, required=True)
+    p.add_argument("--rl-dir", type=Path, default=None, help="RL dataset + runs dir (default: <root>/data/rl_v2)")
+    p.add_argument("--stop-after", choices=["baselines", "train", "val", "all"], default="all",
+                   help="`val` stops before the locked prospective speeches are scored")
     p.add_argument("--max-train-states", type=int, default=288)
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--batch-states", type=int, default=16)
@@ -60,7 +63,7 @@ def main() -> None:
     args = p.parse_args()
 
     root = args.project_root
-    rl_dir = root / "data/rl_v2"
+    rl_dir = args.rl_dir or root / "data/rl_v2"
     runs_dir = rl_dir / "runs"
     eval_dir = rl_dir / "eval"
     ckpts = root / "outputs/checkpoints"
@@ -118,6 +121,9 @@ def main() -> None:
         )
     else:
         logger.info("SKIP Stage 1b (already exists: %s)", base_v2_9b_p)
+
+    if args.stop_after == "baselines":
+        return
 
     # ------------------------------------------------------------------
     # Stage 2: Direct 9B-Base SFT Train-Only Singleton Labels (ZERO val leakage!)
@@ -215,6 +221,9 @@ def main() -> None:
     (eval_dir / "arm_a_v2_gate_verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
     logger.info("Saved Arm A v2 gate verdict -> %s", eval_dir / "arm_a_v2_gate_verdict.json")
 
+    if args.stop_after == "train":
+        return
+
     # Build unified policy checkpoint list (all 3 best GRPO policies + ListNet-only ablation of winner!)
     policy_specs = [
         f"{rn}={summaries[rn]['best_policy_dir']}@8" for rn in summaries
@@ -254,6 +263,8 @@ def main() -> None:
     ]
 
     for label, mid, adp, tag, prec, splits, max_sp, sg_p, out_p in confirm_jobs:
+        if args.stop_after == "val" and "rl_prospective_locked" in splits:
+            continue
         if out_p.exists():
             logger.info("SKIP %s (already exists: %s)", label, out_p)
             continue
@@ -275,6 +286,8 @@ def main() -> None:
             cmd.extend(["--singleton-gains", str(sg_p)])
         _run_cmd(cmd, label)
 
+    if args.stop_after == "val":
+        return
     (eval_dir / "RL_V2_COMPLETE.json").write_text(
         json.dumps({"status": "COMPLETE", "verdict": verdict, "policy_specs": policy_specs}, indent=2),
         encoding="utf-8",
