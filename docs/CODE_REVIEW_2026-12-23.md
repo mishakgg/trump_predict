@@ -22,6 +22,8 @@ the code, effect size not measured. **Estimate** = calculated, not measured.
 | F5 | Only 12 of 40 chronological val states had a dynamic pool; the rest were dropped silently. | `rl/dynamic_retrieval.py` | Ran | same |
 | F6 | TTT and ensemble scoring cut the prompt after appending `[TRUMP]: `, so long headers lost the tag. | `eval/causal_ttt.py`, `eval/screen_and_ensemble.py` | Read | PR #2 |
 | F7 | Headers over the cap lost their **newest** posts and closing tag, because posts are stored oldest first. | `training/sft_lora.py` | Ran | same |
+| O2 | Late US speeches get the next UTC date, so same-evening news, documents and speeches counted as "prior day" and passed the audit. | `rl/candidates*.py`, `rl/dynamic_retrieval.py` | Ran | PR #4 |
+| O3 | The RL prompt differed from SFT: other speakers removed, line breaks flattened, an extra space token before the target. | `rl/states.py`, `rl/reward.py` | Ran | PR #4 |
 
 **F7 reach (Estimate):** from file sizes, Truth Social-era headers average about 2,000 tokens against
 the 1,536 cap, so this probably affected many training headers in the 9B run. The reported 107-doc val
@@ -33,8 +35,7 @@ The 40-doc protocol does not truncate headers and is unaffected.
 | ID | Problem | Where | Confidence | Suggested fix |
 |---|---|---|---|---|
 | O1 | `rl_val_historical` comes from `sft_train_v2`, so the 9B was trained on those speeches. This covers all three era buckets in the gate. `rl_train` rewards have the same problem. | `rl/states.py` | Read | Hold them out of SFT, or gate only on speeches after 2025-10-31 |
-| O2 | Late US speeches get the next UTC date, so same-evening news and White House documents count as "prior day". Example: 9:06 pm ET on 4 Feb 2020 becomes 5 Feb, and 4 Feb headlines are allowed. The audit still passes. | `data/clean_dedup.py`, `rl/candidates_v2.py` | Ran | Store the local date and compare day-level sources against it |
-| O3 | The RL prompt differs from SFT: other speakers' turns removed, line breaks flattened, unseen source tags, and a separate space token before the target. | `rl/states.py`, `rl/reward.py` | Read | Build states from `turns` with the SFT formatter |
+| O3b | News, White House and prior-speech source tags never appeared in SFT headers. This is what remains of O3 after PR #4. | `rl/reward.py` | Read | Train on such headers (EM stage) before relying on those sources |
 | O4 | No baseline uses the real SFT header size (up to 20 posts); only k=4 and k=8. | `rl/eval.py` | Read | Add `most_recent_k20` |
 | O5 | The singleton kill test is close to automatic: the most recent post is in the pool, so best minus recent is never negative. | `rl/reward.py` | Read | Choose the item on half of the target and score it on the other half |
 | O6 | The scorer shows the header only in the first 8K window; training repeats it in every window. Probably understates the header gain (~0.003 BPB). | `eval/replay.py`, `eval/eval_slice_head_to_head.py` | Read | Repeat the capped header per window, then re-score every model |
@@ -89,9 +90,10 @@ The test suite passes, but the 7 leakage tests skip without the corpus, and they
 
 ## Suggested order
 
-1. Merge PR #1 and PR #2 before running `run_post_stage4.py`.
-2. Fix O2 and O3, rebuild the RL pools and states, and use a new reward-cache file (cached scores are
-   keyed by item ID, not text).
-3. Fix O6 and re-score the existing models. No retraining is needed.
-4. Rerun the 20% 4B pilot with fixed headers, recency on and off (O12), before another 9B run.
-5. Rerun RL baselines with k=20 (O4). Continue RL only if it can clearly beat embedding retrieval.
+1. Merge PR #1, PR #2 and PR #4, then update the copy of the code on Drive (Colab runs that one).
+2. Move the old `data/rl_v2` folder aside and rebuild it. Old RL scores, singleton gains and policies
+   are not comparable with, or valid for, the new states.
+3. Rerun RL baselines only, adding k=20 (O4). Continue RL only if it can clearly beat embedding
+   retrieval. Read the historical buckets with care until O1 is fixed.
+4. Fix O6 and re-score the existing models. No retraining is needed.
+5. Rerun the 20% 4B pilot with fixed headers, recency on and off (O12), before another 9B run.
