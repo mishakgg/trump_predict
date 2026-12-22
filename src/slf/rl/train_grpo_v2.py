@@ -148,6 +148,7 @@ def train_grpo_v2(
     eval_every_states: int = 160,
     warm_start_gains_path: Optional[Path] = None,
     warm_start_epochs: int = 3,
+    freeze_backbone: bool = False,
     seed: int = 42,
 ) -> Dict[str, Any]:
     """Train Arm A v2 FeatureFusedCrossEncoderPolicy with ListNet warm-start + Direct GRPO."""
@@ -219,6 +220,7 @@ def train_grpo_v2(
     policy = FeatureFusedCrossEncoderPolicy(
         model_name=policy_model_name,
         anchor_recent_k=anchor_recent_k,
+        freeze_backbone=freeze_backbone,
     )
 
     def _eval_val(tag: str) -> Dict[str, Any]:
@@ -351,6 +353,8 @@ def train_grpo_v2(
                     sampled_per_state.append((st, pool, anchor_idxs, non_anchor_idxs, groups_local))
 
             all_bpbs = service.score_batch(reward_queries)
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
             q_cursor = 0
             valid_states = 0
@@ -515,6 +519,7 @@ def main() -> None:
     p.add_argument("--eval-every-states", type=int, default=160)
     p.add_argument("--warm-start-gains", type=Path, default=None)
     p.add_argument("--warm-start-epochs", type=int, default=3)
+    p.add_argument("--freeze-backbone", action="store_true", help="Freeze bge-reranker backbone (caches CE scores, avoids OOM, faster MLP RL).")
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
 
@@ -543,6 +548,7 @@ def main() -> None:
         eval_every_states=args.eval_every_states,
         warm_start_gains_path=args.warm_start_gains,
         warm_start_epochs=args.warm_start_epochs,
+        freeze_backbone=args.freeze_backbone,
         seed=args.seed,
     )
 
