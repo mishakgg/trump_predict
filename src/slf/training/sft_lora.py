@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from slf.config import QWEN35_MODELS, ProjectPaths
+from slf.header_budget import fit_header_to_budget, resolve_header_cap
 from slf.training.calibration import evaluate_calibration_metrics, logit_to_prob
 
 logger = logging.getLogger(__name__)
@@ -325,9 +326,8 @@ def chunk_speech_tokens(
     if len(body_ids) != len(body_labels):
         raise ValueError("body_ids and body_labels must have identical lengths")
 
-    hdr_cap = max_header_tokens if max_header_tokens is not None else max(64, max_seq_len // 3)
-    hdr_cap = min(hdr_cap, max_seq_len - 16)
-    hdr = list(header_ids[:hdr_cap])
+    # Last-resort limit only: `prepare_speech_chunks` already drops the OLDEST posts to fit the cap.
+    hdr = list(header_ids[: resolve_header_cap(max_seq_len, max_header_tokens)])
     hdr_labels = [IGNORE_INDEX] * len(hdr)
 
     body_budget = max_seq_len - len(hdr)
@@ -1146,6 +1146,8 @@ def prepare_speech_chunks(
     rng = random.Random(seed)
     all_chunks: List[TokenizedChunk] = []
     posts_dropped_count = 0
+    header_trimmed_count = 0
+    header_cap = resolve_header_cap(max_seq_len, max_header_tokens)
 
     for idx, rec in enumerate(records):
         sample_id = str(rec.get("sample_id") or f"sample_{idx}")
@@ -1159,7 +1161,9 @@ def prepare_speech_chunks(
         if not body_spans:
             continue
 
-        header_ids = [int(t) for t in tokenizer.encode(header_text, add_special_tokens=False)]
+        fitted_header = fit_header_to_budget(tokenizer, header_text, header_cap)
+        header_trimmed_count += int(fitted_header != header_text)
+        header_ids = [int(t) for t in tokenizer.encode(fitted_header, add_special_tokens=False)]
         body_ids, body_labels, sup_bytes = tokenize_spans_with_exact_mask(
             tokenizer,
             body_spans,
@@ -1180,6 +1184,13 @@ def prepare_speech_chunks(
         )
         all_chunks.extend(chunks)
 
+    if header_trimmed_count:
+        logger.info(
+            "Dropped the oldest posts from %d/%d headers to fit max_header_tokens=%d",
+            header_trimmed_count,
+            len(records),
+            header_cap,
+        )
     if post_dropout > 0.0:
         logger.info(
             "Applied post_dropout=%.2f -> dropped [RECENT_POSTS] on %d/%d records",
