@@ -24,6 +24,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from slf.header_budget import encode_speech_prefix
+
 logger = logging.getLogger(__name__)
 
 
@@ -84,8 +86,7 @@ def score_per_speech_chunks(
             txt = str(d.get("trump_text") or "").strip()
             if not txt:
                 continue
-            pref_ids = tok.encode(f"{hdr}\n\n[TRUMP]: ", add_special_tokens=False) if hdr else tok.encode("[TRUMP]: ", add_special_tokens=False)
-            pref_ids = pref_ids[:1280]
+            pref_ids = encode_speech_prefix(tok, hdr, 1280)
             body_ids = tok.encode(txt, add_special_tokens=False)
             max_body = max_seq_len - len(pref_ids)
             body_ids = body_ids[:max_body]
@@ -156,7 +157,7 @@ def evaluate_same_tokenizer_token_ensemble(
         txt = str(d.get("trump_text") or "").strip()
         if not txt:
             continue
-        pref_ids = tok.encode(f"{hdr}\n\n[TRUMP]: ", add_special_tokens=False)[:1280]
+        pref_ids = encode_speech_prefix(tok, hdr, 1280)
         body_ids = tok.encode(txt, add_special_tokens=False)[: (max_seq_len - len(pref_ids))]
         if len(body_ids) < 16:
             continue
