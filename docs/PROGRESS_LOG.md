@@ -121,7 +121,10 @@ Evaluated `Qwen3.5-4B-Base` and `Qwen3.5-9B-Base` with 8K/2K sliding windows acr
   - `singleton_oracle_k8`: **`0.74627` bpb (`+0.00519*` vs. `most_recent_k8`, `[+0.00361, +0.00715]`, PASSES `>=0.005` gate 3/3 eras!)** — `15.3%` of optimal selections are from the brand-new `news_headline` (`9.5%`) and `dcpd_official` (`5.8%`) archives!
 - **4-Recent Anchoring Eliminated `2023–2025` Regression:** `hybrid_recent4_embed_k8` jumped to **`0.75064` bpb** (`+0.00082` over `most_recent_k8`, turning `2023–2025` from `-0.01158` to `+0.00003` and hitting `+0.00142*` `[+0.00010, +0.00312]` on `2025–2026_val`).
 - **Stage 2 (`9b_base_train_ws`, 96 multi-genre train states):** Completed `19:47Z`.
-- **Stage 3 (`V2_free_k8`, `V2_hybrid_2r6rl`, `V2_hybrid_4r4rl`) & Stage 4 (Cross-Model Val + Locked Prospective Confirmation):** Currently executing on Colab L4.
+- **Stage 3a (`V2_free_k8`, `anchor=0`, `results/rl_v2/rl_v2_V2_free_k8_summary.json`):** Completed `21:56Z` (`128.6m`, `4,104` 9B forward calls, `1,880` cache hits):
+  - **`2025–2026_val` (`33` speeches / `40` states): `+0.001853*` bpb (`[+0.000152, +0.004140]`)**, significantly beating both `most_recent_k8` and `hybrid_recent4_embed_k8` (`+0.00142*`)!
+  - Overall mean dragged to `0.75170` (`-0.00025`) solely by the 7-speech `2023–2025` bucket (`-0.00738`) because `anchor_recent_k=0` dropped breaking Truth Social posts (`27%` social vs. `68%` prior speeches) — directly validating why `anchor_recent_k ∈ {2, 4}` is essential.
+- **Stage 3b (`V2_hybrid_2r6rl`) OOM Diagnosis & Optimization:** Unfrozen `bge-reranker-base` backward pass over 46 candidates spiked to `21.78 / 22.03 GiB` VRAM (`734 MiB` OOM) AND raw `bge-reranker` init (`-0.00220` bpb) started worse than dense `bge-small` (`+0.00082`). Fixed in `policy_v2.py` / `train_grpo_v2.py` / `run_pilot_v2.py` by adding `--freeze-backbone` (caching CE scores, saving `~10 GB` VRAM), dense-anchored head init (`beta_dense=1.5, alpha=0.25`, backward-compatible with saved `V2_free_k8`), `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, and sharper MLP GRPO (`batch_states=4`, `lr_head=3e-3`, `tau=0.70`, `adv_noise_floor=0.0005`, `beta_ent=0.005`). Resuming `V2_hybrid_2r6rl` → `V2_hybrid_4r4rl` → Stage 4 → Priorities #1–#5 now.
 
 ---
 

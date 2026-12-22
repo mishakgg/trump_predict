@@ -46,7 +46,7 @@ def resolve_winning_v2_policy(rl_v2_dir: Path, explicit_ckpt: Optional[Path] = N
     verdict_p = rl_v2_dir / "eval" / "arm_a_v2_gate_verdict.json"
     if verdict_p.exists():
         v = json.loads(verdict_p.read_text(encoding="utf-8"))
-        best_name = v.get("best_run_name") or v.get("winner")
+        best_name = v.get("best_run") or v.get("best_run_name") or v.get("winner")
         if best_name:
             for cand in (
                 rl_v2_dir / "runs" / best_name / "best_policy",

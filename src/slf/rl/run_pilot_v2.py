@@ -29,7 +29,10 @@ def _run_cmd(cmd: List[str], label: str) -> None:
     logger.info("=== START: %s ===", label)
     logger.info("CMD: %s", " ".join(cmd))
     t0 = time.perf_counter()
-    res = subprocess.run(cmd, check=False)
+    import os
+    env = os.environ.copy()
+    env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    res = subprocess.run(cmd, check=False, env=env)
     dt = time.perf_counter() - t0
     if res.returncode != 0:
         raise RuntimeError(f"Stage '{label}' failed with exit code {res.returncode} after {dt:.1f}s")
@@ -167,15 +170,19 @@ def main() -> None:
                     "--k", "8",
                     "--anchor-recent-k", str(anchor_k),
                     "--group-size", str(args.group_size),
+                    "--tau", "0.70",
+                    "--adv-noise-floor", "0.0005",
+                    "--beta-ent", "0.005",
                     "--lr-backbone", "1e-5",
-                    "--lr-head", "3e-4",
-                    "--batch-states", str(args.batch_states),
+                    "--lr-head", "3e-3",
+                    "--batch-states", "4",
                     "--epochs", str(args.epochs),
                     "--max-train-states", str(args.max_train_states),
                     "--max-val-states-per-split", str(args.val_states_per_split),
                     "--eval-every-states", str(args.eval_every_states),
                     "--warm-start-gains", str(ws_gains_p),
-                    "--warm-start-epochs", "3",
+                    "--warm-start-epochs", "5",
+                    "--freeze-backbone",
                     "--seed", str(rseed),
                 ],
                 f"Stage 3: Direct-9B Feature-Fused GRPO ({rname}, anchor={anchor_k})",
