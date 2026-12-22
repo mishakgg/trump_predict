@@ -15,12 +15,12 @@ the code, effect size not measured. **Estimate** = calculated, not measured.
 
 | ID | Problem | Where | Confidence | Fix |
 |---|---|---|---|---|
-| F1 | Arm C2 crashed on its first real update: tokens generated under `inference_mode` were reused in backprop. C2 is on by default, so TTT, EM and ensembling never ran. | `rl/arm_c_keywords.py` | Ran (tiny model) | `fix/post-stage4-orchestrator` |
+| F1 | Arm C2 crashed on its first real update: tokens generated under `inference_mode` were reused in backprop. C2 is on by default, so TTT, EM and ensembling never ran. | `rl/arm_c_keywords.py` | Ran (tiny model) | PR #1 |
 | F2 | C2 trained the **base** model: activating `kw_grpo` alone switches the SFT adapter off. | `rl/arm_c_keywords.py` | Ran (tiny model) | same |
 | F3 | The EM stage passed `--model 9b_base`; the parser only accepts `9b-base`. | `rl/run_post_stage4.py` | Ran | same |
 | F4 | The verdict is written as `best_run` but was read as `best_run_name`, so `V2_hybrid_4r4rl` was always used. | `rl/run_post_stage4.py` | Ran | same |
 | F5 | Only 12 of 40 chronological val states had a dynamic pool; the rest were dropped silently. | `rl/dynamic_retrieval.py` | Ran | same |
-| F6 | TTT and ensemble scoring cut the prompt after appending `[TRUMP]: `, so long headers lost the tag. | `eval/causal_ttt.py`, `eval/screen_and_ensemble.py` | Read | `fix/header-truncation-keeps-newest-posts` |
+| F6 | TTT and ensemble scoring cut the prompt after appending `[TRUMP]: `, so long headers lost the tag. | `eval/causal_ttt.py`, `eval/screen_and_ensemble.py` | Read | PR #2 |
 | F7 | Headers over the cap lost their **newest** posts and closing tag, because posts are stored oldest first. | `training/sft_lora.py` | Ran | same |
 
 **F7 reach (Estimate):** from file sizes, Truth Social-era headers average about 2,000 tokens against
@@ -89,7 +89,7 @@ The test suite passes, but the 7 leakage tests skip without the corpus, and they
 
 ## Suggested order
 
-1. Merge the two fix branches before running `run_post_stage4.py`.
+1. Merge PR #1 and PR #2 before running `run_post_stage4.py`.
 2. Fix O2 and O3, rebuild the RL pools and states, and use a new reward-cache file (cached scores are
    keyed by item ID, not text).
 3. Fix O6 and re-score the existing models. No retraining is needed.
