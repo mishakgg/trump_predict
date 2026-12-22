@@ -46,7 +46,8 @@ def resolve_winning_v2_policy(rl_v2_dir: Path, explicit_ckpt: Optional[Path] = N
     verdict_p = rl_v2_dir / "eval" / "arm_a_v2_gate_verdict.json"
     if verdict_p.exists():
         v = json.loads(verdict_p.read_text(encoding="utf-8"))
-        best_name = v.get("best_run_name") or v.get("winner")
+        # `run_pilot_v2.py` writes the winner under "best_run".
+        best_name = v.get("best_run") or v.get("best_run_name") or v.get("winner")
         if best_name:
             for cand in (
                 rl_v2_dir / "runs" / best_name / "best_policy",
@@ -54,6 +55,11 @@ def resolve_winning_v2_policy(rl_v2_dir: Path, explicit_ckpt: Optional[Path] = N
             ):
                 if cand.exists():
                     return cand
+        raise FileNotFoundError(
+            f"{verdict_p} names winner {best_name!r}, but it has no saved policy under {rl_v2_dir / 'runs'}. "
+            "Pass --policy-ckpt to choose one explicitly."
+        )
+    logger.warning("No gate verdict at %s; falling back to a fixed preference order.", verdict_p)
     # Fallback preference order: 4-recent hybrid -> 2-recent hybrid -> free k8
     for name in ("V2_hybrid_4r4rl", "V2_hybrid_2r6rl", "V2_free_k8"):
         for sub in ("best_policy", "final_policy"):
@@ -77,7 +83,7 @@ def main() -> None:
     p.add_argument("--model-id-4b-v1", type=str, default="Qwen/Qwen3.5-4B")
     p.add_argument("--adapter-4b-v1", type=Path, default=None)
     p.add_argument("--stages", nargs="+", default=["p4", "p2", "p5", "p1", "p3"], choices=["p4", "p2", "p5", "p1", "p3"])
-    p.add_argument("--run-c2", action="store_true", default=True, help="Run Arm C2 Brier-GRPO after Arm C1")
+    p.add_argument("--run-c2", action=argparse.BooleanOptionalAction, default=True, help="Run Arm C2 Brier-GRPO after Arm C1")
     p.add_argument("--c2-steps", type=int, default=80)
     p.add_argument("--em-max-train-spoken", type=int, default=1200)
     p.add_argument("--em-lr", type=float, default=3e-5)
@@ -113,6 +119,7 @@ def main() -> None:
                     "--v2-corpus-dir", args.v2_corpus_dir,
                     "--processed-dir", args.processed_dir,
                     "--rl-dir", args.rl_v2_dir,
+                    "--max-states-per-split", "40", "80",  # val and prospective eval sizes below
                     "--out", dyn_pools,
                 ],
                 "P4_build_dynamic_pools",
@@ -279,7 +286,7 @@ def main() -> None:
             _run(
                 [
                     py, "-m", "slf.training.sft_lora",
-                    "--model", "9b_base",
+                    "--model", "9b-base",
                     "--precision", "4bit",
                     "--train-path", em_corpus_dir / "sft_train_em_v2.jsonl",
                     "--val-path", em_corpus_dir / "sft_val_em_v2.jsonl",
