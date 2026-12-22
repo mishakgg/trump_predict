@@ -92,6 +92,8 @@ def cut_speech_into_states(
                 "year_bucket": year_bucket_for_date(speech_date, split_name),
                 "speech_date": speech_date,
                 "speech_timestamp_utc": str(speech.get("speech_timestamp_utc") or f"{speech_date}T00:00:00Z"),
+                # Records without a timestamp are undated; see `candidates.day_level_cutoff`
+                "has_exact_time": bool(speech.get("has_exact_time", bool(speech.get("speech_timestamp_utc")))),
                 "genre": str(speech.get("genre") or "SPEECH"),
                 "location": str(speech.get("location") or ""),
                 "title": str(speech.get("title") or ""),

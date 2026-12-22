@@ -45,7 +45,9 @@ from slf.rl.candidates import (
     _read_jsonl,
     _shingles,
     _truncate_item_text,
+    assert_item_is_prior,
     audit_pools_strict,
+    day_level_cutoff,
 )
 from slf.rl.states import cut_speech_into_states, year_bucket_for_date
 
@@ -247,6 +249,8 @@ class CandidatePoolBuilderV2:
         speech_date = str(speech["speech_date"])[:10]
         speech_doc_id = str(speech.get("doc_id") or "")
         speech_ord = _parse_iso_day(speech_date).toordinal()
+        day_cutoff = day_level_cutoff(speech)
+        day_ord = _parse_iso_day(day_cutoff).toordinal()
         speech_state = _extract_state_token(str(speech.get("location") or ""))
 
         items: List[Dict[str, Any]] = []
@@ -254,11 +258,7 @@ class CandidatePoolBuilderV2:
         seen_shingles: List[Set[str]] = []
 
         def _try_add(item: Dict[str, Any]) -> bool:
-            if item["timestamp"][:10] >= speech_date:
-                raise AssertionError(
-                    f"Temporal leakage blocked on {speech_doc_id}: item {item['item_id']} "
-                    f"({item['timestamp']}) >= speech_date ({speech_date})"
-                )
+            assert_item_is_prior(item, speech_date, day_cutoff, speech_doc_id)
             if item["item_id"] in seen_ids:
                 return False
             sh = _shingles(item["text"])
@@ -306,7 +306,7 @@ class CandidatePoolBuilderV2:
                             break
 
         # 3. Topical Multi-Chunk Prior Speech Excerpts (same-state + recent + BM25 topical!)
-        hi_ch = bisect.bisect_left(self.chunk_ordinals, speech_ord)
+        hi_ch = bisect.bisect_left(self.chunk_ordinals, day_ord)
         if hi_ch > 0 and n_prior_speech_chunks > 0:
             added_ch = 0
             per_doc_cap: Dict[str, int] = {}
@@ -354,7 +354,7 @@ class CandidatePoolBuilderV2:
 
         # 4. Official White House Written DCPD Context (strictly prior day, <= 45d)
         if self.dcpd_records and n_dcpd_official > 0:
-            hi_dc = bisect.bisect_left(self.dcpd_ordinals, speech_ord)
+            hi_dc = bisect.bisect_left(self.dcpd_ordinals, day_ord)
             lo_dc_rec = bisect.bisect_left(self.dcpd_ordinals, speech_ord - 10)
             added_dc = 0
             # 4a. Up to 3 freshest official White House docs
@@ -380,7 +380,7 @@ class CandidatePoolBuilderV2:
 
         # 5. Daily News Headlines (strictly prior day, 2015-2026)
         if self.news_records and n_news_headlines > 0:
-            hi_nw = bisect.bisect_left(self.news_ordinals, speech_ord)
+            hi_nw = bisect.bisect_left(self.news_ordinals, day_ord)
             lo_nw_rec = bisect.bisect_left(self.news_ordinals, speech_ord - 4)
             added_nw = 0
             # 5a. Up to 4 most recent US-priority headlines (1-4 days prior)
@@ -499,6 +499,7 @@ def build_rl_v2_dataset(
             "doc_id": did,
             "speech_date": str(sp["speech_date"])[:10],
             "speech_timestamp_utc": str(sp.get("speech_timestamp_utc") or f"{sp['speech_date']}T00:00:00Z"),
+            "day_level_cutoff": day_level_cutoff(sp),
             "genre": str(sp.get("genre") or "SPEECH"),
             "location": str(sp.get("location") or ""),
             "title": str(sp.get("title") or ""),
