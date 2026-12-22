@@ -58,6 +58,13 @@ def format_sft_aligned_rl_prompt(
         selected_items,
         key=lambda it: (str(it.get("timestamp") or ""), str(it.get("item_id") or "")),
     )
+    spans: List[Tuple[str, bool]] = [(str(state.get("prompt_prefix") or ""), False)]
+    spans.extend((str(t), bool(scored)) for t, scored in json.loads(state["target_spans_json"]))
+    if state.get("header_override") is not None:
+        if ordered:
+            raise ValueError("`header_override` replaces the whole header; do not also select items")
+        return str(state["header_override"]).strip() + "\n\n", spans
+
     lines = [str(state["event_meta"]), "[RECENT_POSTS]"]
     if not ordered:
         lines.append("<NO_RECENT_POSTS>")
@@ -68,9 +75,6 @@ def format_sft_aligned_rl_prompt(
         else:
             lines.append(f"<{src.upper()}> [{ts}] {txt.strip()}")
     lines.append("[/RECENT_POSTS]")
-
-    spans: List[Tuple[str, bool]] = [(str(state.get("prompt_prefix") or ""), False)]
-    spans.extend((str(t), bool(scored)) for t, scored in json.loads(state["target_spans_json"]))
     return "\n".join(lines) + "\n\n", spans
 
 

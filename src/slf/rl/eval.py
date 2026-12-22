@@ -13,7 +13,8 @@ frozen forecaster and `k in {4, 8}`:
 Reports:
   - Primary metric: mean next-segment BPB gain over `most_recent_k` with 95% **speech-level bootstrap CI**
   - Per-year-bucket breakdown (`2016-2019`, `2020-2022`, `2023-2025`, `2025-2026_val`)
-  - Exact §4.6 **Decision Gate** check (`gain >= 0.005 bpb`, CI_lo > 0, positive in >= 2 of 3 historical year buckets)
+  - **Decision Gate** on held-out speeches only (`gain >= 0.005 bpb`, CI_lo > 0, and better than the SFT header);
+    the original pooled §4.6 rule is reported as `legacy_pooled_gate`
   - Diagnostics (RQ3): selected source mix, mean/median item age in days, mean selected tokens, latency ms/state
 """
 
@@ -31,12 +32,18 @@ import numpy as np
 import pandas as pd
 
 from slf.baselines.retrieval import PurePythonBM25
+from slf.header_budget import fit_header_to_budget
 from slf.rl.candidates import load_pools_map
 from slf.rl.policy import CrossEncoderContextPolicy, format_policy_query_text
 from slf.rl.policy_v2 import FeatureFusedCrossEncoderPolicy, get_anchored_recent_indices
 from slf.rl.reward import FrozenForecasterRewardService, speech_cluster_bootstrap_ci
 
 logger = logging.getLogger(__name__)
+
+# Speeches after the SFT cutoff (2025-10-31). The forecaster was TRAINED on every other bucket.
+HELDOUT_YEAR_BUCKETS = ("2025-2026_val", "2026_prospective")
+# `max_header_tokens` of the v1/v2 SFT runs
+SFT_HEADER_TOKENS = 1536
 
 
 def select_most_recent_k(pool: Sequence[Mapping[str, Any]], k: int) -> List[Dict[str, Any]]:
@@ -115,30 +122,44 @@ def check_arm_a_decision_gate(
     *,
     overall_gain_vs_recent: Mapping[str, Any],
     by_year_bucket_vs_recent: Mapping[str, Mapping[str, Any]],
+    heldout_gain_vs_recent: Mapping[str, Any],
+    heldout_gain_vs_sft_header: Optional[Mapping[str, Any]] = None,
     min_gain_bpb: float = 0.005,
 ) -> Dict[str, Any]:
-    """Evaluate exact §4.6 decision gate:
-      1. Gain over most_recent_k >= 0.005 bpb AND 95% speech-bootstrap CI_lo > 0
-      2. Gain > 0 in at least 2 of 3 historical year buckets (2016-2019, 2020-2022, 2023-2025)
+    """Decide on speeches the frozen forecaster never trained on.
+
+    Passes if, on held-out speeches only (`HELDOUT_YEAR_BUCKETS`):
+      1. gain over `most_recent_k` >= `min_gain_bpb` with 95% speech-bootstrap CI_lo > 0, and
+      2. gain over the full SFT header (when measured) has CI_lo > 0. Beating 8 posts is no use
+         if the header the model already gets for free is better.
+
+    The original §4.6 rule pooled in historical speeches that were in the SFT training set, and
+    required 2 of 3 historical eras to be positive. Its result is kept as `legacy_pooled_gate`.
     """
-    mean_gain = float(overall_gain_vs_recent.get("mean", 0.0))
-    ci_lo = float(overall_gain_vs_recent.get("ci_lo", 0.0))
-    hist_buckets = ("2016-2019", "2020-2022", "2023-2025")
+    def _clears(blk: Mapping[str, Any], floor: float) -> bool:
+        return (
+            int(blk.get("n_speeches", 1)) > 0
+            and float(blk.get("mean", 0.0)) >= floor
+            and float(blk.get("ci_lo", 0.0)) > 0.0
+        )
+
     pos_buckets = [
-        bk for bk in hist_buckets
-        if bk in by_year_bucket_vs_recent and float(by_year_bucket_vs_recent[bk].get("mean", 0.0)) > 0.0
+        bk for bk in ("2016-2019", "2020-2022", "2023-2025")
+        if float(by_year_bucket_vs_recent.get(bk, {}).get("mean", 0.0)) > 0.0
     ]
-    passes_mag = mean_gain >= min_gain_bpb and ci_lo > 0.0
-    passes_era = len(pos_buckets) >= 2
+    passes_mag = _clears(heldout_gain_vs_recent, min_gain_bpb)
+    passes_header = None if heldout_gain_vs_sft_header is None else _clears(heldout_gain_vs_sft_header, 0.0)
     return {
-        "passes_gate": bool(passes_mag and passes_era),
+        "passes_gate": bool(passes_mag and passes_header is not False),
         "passes_magnitude_and_ci": bool(passes_mag),
-        "passes_year_buckets": bool(passes_era),
-        "mean_gain_over_recent_bpb": round(mean_gain, 6),
-        "ci_lo_bpb": round(ci_lo, 6),
-        "ci_hi_bpb": round(float(overall_gain_vs_recent.get("ci_hi", 0.0)), 6),
-        "positive_year_buckets": pos_buckets,
-        "positive_year_bucket_count": len(pos_buckets),
+        "beats_sft_header": passes_header,
+        "heldout_gain_over_recent": dict(heldout_gain_vs_recent),
+        "heldout_gain_over_sft_header": dict(heldout_gain_vs_sft_header) if heldout_gain_vs_sft_header else None,
+        "legacy_pooled_gate": {
+            "passes_gate": bool(_clears(overall_gain_vs_recent, min_gain_bpb) and len(pos_buckets) >= 2),
+            "gain_over_recent": dict(overall_gain_vs_recent),
+            "positive_year_buckets": pos_buckets,
+        },
     }
 
 
@@ -158,6 +179,28 @@ def evaluate_selectors(
     empty_bpbs = service.score_batch([(st, []) for st in states])
     speech_ids = [str(st.get("_speech_doc_id") or st["doc_id"]) for st in states]
     year_buckets = [str(st["year_bucket"]) for st in states]
+    heldout_idx = [i for i, b in enumerate(year_buckets) if b in HELDOUT_YEAR_BUCKETS]
+
+    def _heldout_ci(values: Sequence[float]) -> Dict[str, float]:
+        return speech_cluster_bootstrap_ci([speech_ids[i] for i in heldout_idx], [values[i] for i in heldout_idx])
+
+    # The header the forecaster gets in SFT and in the main eval, with nothing selected
+    header_bpbs: Optional[List[float]] = None
+    if all(str(st.get("sft_context_header") or "") for st in states):
+        header_bpbs = service.score_batch(
+            [
+                (
+                    {
+                        **st,
+                        "header_override": fit_header_to_budget(
+                            service.tokenizer, str(st["sft_context_header"]).strip() + "\n\n", SFT_HEADER_TOKENS
+                        ),
+                    },
+                    [],
+                )
+                for st in states
+            ]
+        )
 
     def _summarize_method(
         name: str,
@@ -181,6 +224,7 @@ def evaluate_selectors(
         out: Dict[str, Any] = {
             "method": name,
             "mean_bpb": round(float(np.mean(bpbs)), 6),
+            "mean_bpb_heldout": round(float(np.mean([bpbs[i] for i in heldout_idx])), 6) if heldout_idx else None,
             "gain_over_empty": speech_cluster_bootstrap_ci(speech_ids, gains_vs_empty),
             "mean_selected_items": round(float(np.mean([len(x) for x in chosen_lists])), 2),
             "mean_selected_tokens": round(float(np.mean(tok_counts)), 1),
@@ -200,19 +244,31 @@ def evaluate_selectors(
                     [gains_vs_recent[i] for i in idxs],
                 )
             out["gain_over_recent"] = ov_vs_rec
+            out["gain_over_recent_heldout"] = _heldout_ci(gains_vs_recent)
             out["gain_over_recent_by_year_bucket"] = by_bk
+            if header_bpbs is not None:
+                gains_vs_header = [h - b for h, b in zip(header_bpbs, bpbs)]
+                out["gain_over_sft_header"] = speech_cluster_bootstrap_ci(speech_ids, gains_vs_header)
+                out["gain_over_sft_header_heldout"] = _heldout_ci(gains_vs_header)
             out["decision_gate"] = check_arm_a_decision_gate(
                 overall_gain_vs_recent=ov_vs_rec,
                 by_year_bucket_vs_recent=by_bk,
+                heldout_gain_vs_recent=out["gain_over_recent_heldout"],
+                heldout_gain_vs_sft_header=out.get("gain_over_sft_header_heldout"),
             )
         return out
 
     results: Dict[str, Any] = {
         "n_states": len(states),
         "n_speeches": len(set(speech_ids)),
+        "n_states_heldout": len(heldout_idx),
+        "n_speeches_heldout": len({speech_ids[i] for i in heldout_idx}),
         "no_posts": _summarize_method("no_posts", [[] for _ in states], empty_bpbs, None, [0.0] * len(states)),
         "by_k": {},
     }
+
+    if header_bpbs is not None:
+        results["sft_header"] = _summarize_method("sft_header", [[] for _ in states], header_bpbs, None, [])
 
     recent_bpbs_by_k: Dict[int, List[float]] = {}
     for k in k_values:

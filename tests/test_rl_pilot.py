@@ -90,18 +90,22 @@ def test_grpo_advantages_and_decision_gate_and_cache(tmp_path: Path):
     ci = speech_cluster_bootstrap_ci(["sp1", "sp1", "sp2", "sp2", "sp3", "sp3"], [0.01, 0.012, 0.008, 0.011, 0.009, 0.010])
     assert ci["ci_lo"] > 0.0 and ci["n_speeches"] == 3
 
-    # Decision gate pass vs fail
-    gate_pass = check_arm_a_decision_gate(
-        overall_gain_vs_recent={"mean": 0.007, "ci_lo": 0.002, "ci_hi": 0.012},
-        by_year_bucket_vs_recent={"2016-2019": {"mean": 0.006}, "2020-2022": {"mean": 0.004}, "2023-2025": {"mean": -0.001}},
-    )
-    assert gate_pass["passes_gate"] is True
+    # Decision gate: only held-out speeches decide
+    eras = {"2016-2019": {"mean": 0.006}, "2020-2022": {"mean": 0.004}, "2023-2025": {"mean": -0.001}}
+    good = {"mean": 0.007, "ci_lo": 0.002, "ci_hi": 0.012, "n_speeches": 30}
+    weak = {"mean": 0.003, "ci_lo": -0.001, "ci_hi": 0.007, "n_speeches": 30}
 
-    gate_fail = check_arm_a_decision_gate(
-        overall_gain_vs_recent={"mean": 0.003, "ci_lo": -0.001, "ci_hi": 0.007},
-        by_year_bucket_vs_recent={"2016-2019": {"mean": 0.003}, "2020-2022": {"mean": 0.003}, "2023-2025": {"mean": 0.003}},
-    )
-    assert gate_fail["passes_gate"] is False
+    def gate(overall, heldout, header=None):
+        return check_arm_a_decision_gate(
+            overall_gain_vs_recent=overall, by_year_bucket_vs_recent=eras,
+            heldout_gain_vs_recent=heldout, heldout_gain_vs_sft_header=header,
+        )
+
+    assert gate(weak, good)["passes_gate"] is True
+    in_sample_only = gate(good, weak)
+    assert in_sample_only["passes_gate"] is False and in_sample_only["legacy_pooled_gate"]["passes_gate"] is True
+    assert gate(good, good, header=weak)["passes_gate"] is False
+    assert gate(good, {"mean": 0.0, "ci_lo": 0.0, "ci_hi": 0.0, "n_speeches": 0})["passes_gate"] is False
 
 
 def test_cut_speech_into_states():

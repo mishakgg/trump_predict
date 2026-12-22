@@ -162,6 +162,8 @@ def cut_speech_into_states(
                 "ckpt_index": ckpt_idx,
                 "progress_frac": round(pos / max(1, n_words), 4),
                 "event_meta": event_meta,
+                # The full header SFT trains on (metadata + newest posts), for the `sft_header` baseline
+                "sft_context_header": str(speech.get("context_header") or ""),
                 "prompt_prefix": body[words[pref_first][0] : ckpt_char],
                 "target_spans_json": json.dumps(target_spans, ensure_ascii=False),
                 "prefix_text": _plain(trump_idx[max(0, pos - max_prefix_words) : pos]),
