@@ -158,13 +158,51 @@ def build_dynamic_pool_for_state(
     return items
 
 
+def evenly_spaced_states(df: pd.DataFrame, max_states: int) -> pd.DataFrame:
+    """The deterministic state subset used across `slf.rl` (`iloc[::step].head(n)`)."""
+    if len(df) <= max_states:
+        return df
+    step = max(1, len(df) // max_states)
+    return df.iloc[::step].head(max_states)
+
+
+def states_union_for_sizes(df: pd.DataFrame, sizes: Sequence[int]) -> pd.DataFrame:
+    """Union of the subsets picked at each size.
+
+    The subsets are NOT nested: with 292 states, size 80 and size 40 share only 12 rows. Pools
+    therefore have to be built for every size that will later be evaluated.
+    """
+    keep = sorted({int(i) for n in sizes for i in evenly_spaced_states(df.reset_index(drop=True), int(n)).index})
+    return df.reset_index(drop=True).iloc[keep]
+
+
+def bind_states_to_dynamic_pools(
+    states: Sequence[Mapping[str, Any]],
+    dyn_map: Mapping[str, Mapping[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Point each state at its own pool; raise instead of silently dropping unmatched states."""
+    missing = [str(st["state_id"]) for st in states if str(st["state_id"]) not in dyn_map]
+    if missing:
+        raise ValueError(
+            f"{len(missing)}/{len(states)} eval states have no dynamic pool (e.g. {missing[:3]}). "
+            "Delete the pools file and rebuild it with every eval size in --max-states-per-split."
+        )
+    bound: List[Dict[str, Any]] = []
+    for st in states:
+        st_copy = dict(st)
+        st_copy["_speech_doc_id"] = str(st["doc_id"])  # real doc_id for the speech-cluster bootstrap
+        st_copy["doc_id"] = str(st["state_id"])
+        bound.append(st_copy)
+    return bound
+
+
 def build_dynamic_state_pools_file(
     *,
     v2_corpus_dir: Path,
     processed_dir: Path,
     rl_dir: Path,
     splits: Sequence[str],
-    max_states_per_split: int,
+    max_states_per_split: Sequence[int],
     out_pools_jsonl: Path,
 ) -> Dict[str, Any]:
     """Precompute strictly-prior-day dynamic per-state candidate pools on CPU for fast Colab eval."""
@@ -194,10 +232,7 @@ def build_dynamic_state_pools_file(
             pq = rl_dir / "states" / f"{sp}.parquet"
             if not pq.exists():
                 continue
-            df = pd.read_parquet(pq)
-            if len(df) > max_states_per_split:
-                step = max(1, len(df) // max_states_per_split)
-                df = df.iloc[::step].head(max_states_per_split)
+            df = states_union_for_sizes(pd.read_parquet(pq), max_states_per_split)
             for st in df.to_dict(orient="records"):
                 cands = build_dynamic_pool_for_state(builder, st)
                 for it in cands:
@@ -234,7 +269,13 @@ def main() -> None:
     pb.add_argument("--processed-dir", type=Path, default=paths.processed_dir)
     pb.add_argument("--rl-dir", type=Path, default=Path(r"F:\slf_cache\rl_v2"))
     pb.add_argument("--splits", nargs="+", default=["rl_val_chrono", "rl_val_historical", "rl_prospective_locked"])
-    pb.add_argument("--max-states-per-split", type=int, default=80)
+    pb.add_argument(
+        "--max-states-per-split",
+        type=int,
+        nargs="+",
+        default=[40, 80],
+        help="Every eval size that will be used; pools are built for the union of the subsets.",
+    )
     pb.add_argument("--out", type=Path, required=True)
 
     pe = sub.add_parser("eval", help="Evaluate baselines & frozen RL policies on dynamic per-state pools.")
@@ -274,18 +315,8 @@ def main() -> None:
     states: List[Dict[str, Any]] = []
     for sp in args.splits:
         pq = args.rl_dir / "states" / f"{sp}.parquet"
-        df = pd.read_parquet(pq)
-        if len(df) > args.max_states_per_split:
-            step = max(1, len(df) // args.max_states_per_split)
-            df = df.iloc[::step].head(args.max_states_per_split)
-        for st in df.to_dict(orient="records"):
-            sid = str(st["state_id"])
-            if sid in dyn_map:
-                # Store orig doc_id and bind dynamic pool by state_id cleanly
-                st_copy = dict(st)
-                st_copy["_speech_doc_id"] = str(st["doc_id"])
-                st_copy["doc_id"] = sid
-                states.append(st_copy)
+        df = evenly_spaced_states(pd.read_parquet(pq), args.max_states_per_split)
+        states.extend(bind_states_to_dynamic_pools(df.to_dict(orient="records"), dyn_map))
 
     service = FrozenForecasterRewardService(
         model_id=args.model_id,

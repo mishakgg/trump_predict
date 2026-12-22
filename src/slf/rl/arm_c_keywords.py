@@ -467,6 +467,37 @@ def run_arm_c1_bce_head(
     return summary
 
 
+def activate_lora_stack(model: Any, adapter_names: Sequence[str], trainable: Sequence[str] = ()) -> None:
+    """Activate one or more LoRA adapters together; only those in `trainable` keep gradients.
+
+    `PeftModel.set_adapter(name)` activates `name` ALONE, which would silently switch the SFT
+    adapter off while the keyword adapter runs. `LoraModel.set_adapter` accepts a list and sums
+    the adapters, but marks every one of them trainable, so gradients are re-frozen here.
+    """
+    names = list(adapter_names)
+    model.base_model.set_adapter(names)
+    keep = set(trainable)
+    for pname, p in model.named_parameters():
+        if "lora_" in pname:
+            p.requires_grad_(any(f".{a}." in pname for a in keep))
+
+
+def sequence_mean_logprob(model: Any, inp_ids: Any, prompt_len: int) -> Any:
+    """Mean completion-token log-probability `[G]`, computed in memory-safe 32-token slices."""
+    import torch
+    import torch.nn.functional as F
+
+    logits = model(input_ids=inp_ids, use_cache=False).logits[:, prompt_len - 1 : -1]
+    targets = inp_ids[:, prompt_len:]
+    n_tok = int(targets.shape[1])
+    logp_sum = torch.zeros(inp_ids.shape[0], device=logits.device, dtype=torch.float32)
+    for s_i in range(0, n_tok, 32):
+        e_i = min(n_tok, s_i + 32)
+        lp = F.log_softmax(logits[:, s_i:e_i].float(), dim=-1)
+        logp_sum = logp_sum + lp.gather(-1, targets[:, s_i:e_i].unsqueeze(-1)).squeeze(-1).sum(dim=-1)
+    return logp_sum / float(max(1, n_tok))
+
+
 def run_arm_c2_brier_grpo(
     *,
     model_id: str,
@@ -491,8 +522,7 @@ def run_arm_c2_brier_grpo(
     Strictly passes ONLY if C2 beats C1 on BOTH held-out Brier score AND ECE!
     """
     import torch
-    import torch.nn.functional as F
-    from peft import LoraConfig, PeftModel, get_peft_model
+    from peft import LoraConfig, PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
     t0 = time.perf_counter()
@@ -545,7 +575,15 @@ def run_arm_c2_brier_grpo(
         task_type="CAUSAL_LM",
     )
     model.add_adapter("kw_grpo", kw_cfg)
-    model.set_adapter("kw_grpo")
+
+    # The policy is SFT + kw_grpo (stacked); the reference is SFT alone.
+    def _use_policy() -> None:
+        activate_lora_stack(model, ["sft_ref", "kw_grpo"], trainable=["kw_grpo"])
+
+    def _use_reference() -> None:
+        activate_lora_stack(model, ["sft_ref"])
+
+    _use_policy()
     device = next(model.parameters()).device
     trainable = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(trainable, lr=lr, weight_decay=0.01)
@@ -562,21 +600,6 @@ def run_arm_c2_brier_grpo(
             f"Reason:"
         )
 
-    def _seq_logprob(inp_ids: Any, prompt_len: int, adapter_name: str, with_grad: bool) -> Any:
-        model.set_adapter(adapter_name)
-        ctx = torch.enable_grad() if with_grad else torch.inference_mode()
-        with ctx:
-            logits = model(input_ids=inp_ids, use_cache=False).logits[:, prompt_len - 1 : -1]
-            targets = inp_ids[:, prompt_len:]
-            # Memory-safe token log-prob sum
-            logp_sum = torch.zeros(inp_ids.shape[0], device=device, dtype=torch.float32)
-            for s_i in range(0, int(targets.shape[1]), 32):
-                e_i = min(int(targets.shape[1]), s_i + 32)
-                lp = F.log_softmax(logits[:, s_i:e_i].float(), dim=-1)
-                tok_lp = lp.gather(-1, targets[:, s_i:e_i].unsqueeze(-1)).squeeze(-1)
-                logp_sum = logp_sum + tok_lp.sum(dim=-1)
-        return logp_sum / float(max(1, int(targets.shape[1])))
-
     rng = np.random.default_rng(seed)
     step_logs: List[Dict[str, Any]] = []
     for step in range(1, n_steps + 1):
@@ -586,9 +609,11 @@ def run_arm_c2_brier_grpo(
         enc = tok(prompt, truncation=True, max_length=1024, return_tensors="pt").to(device)
         p_len = int(enc["input_ids"].shape[1])
 
-        model.set_adapter("kw_grpo")
+        _use_policy()
         model.eval()
-        with torch.inference_mode():
+        # no_grad, NOT inference_mode: gen_ids is reused in the backward pass below, and autograd
+        # refuses to save tensors that were created in inference mode.
+        with torch.no_grad():
             gen_ids = model.generate(
                 **enc,
                 max_new_tokens=max_new_tokens,
@@ -613,10 +638,13 @@ def run_arm_c2_brier_grpo(
         adv = (r_arr - r_arr.mean()) / (r_arr.std() + 0.05)
 
         if float(np.abs(adv).max()) > 1e-4 and gen_ids.shape[1] > p_len:
-            ref_lp = _seq_logprob(gen_ids, p_len, "sft_ref", with_grad=False).detach()
+            _use_reference()
+            with torch.no_grad():
+                ref_lp = sequence_mean_logprob(model, gen_ids, p_len)
+            _use_policy()
             model.train()
             opt.zero_grad(set_to_none=True)
-            pol_lp = _seq_logprob(gen_ids, p_len, "kw_grpo", with_grad=True)
+            pol_lp = sequence_mean_logprob(model, gen_ids, p_len)
             adv_t = torch.tensor(adv, device=device, dtype=torch.float32)
             kl_pen = (pol_lp - ref_lp).pow(2).mean()
             loss = -(adv_t * pol_lp).mean() + float(kl_beta) * kl_pen
@@ -638,7 +666,7 @@ def run_arm_c2_brier_grpo(
             logger.info("Arm C2 Brier-GRPO step %d/%d | %s", step, n_steps, rec)
 
     # Evaluate C2 deterministically (temperature=0.2 / greedy) on held-out test rows
-    model.set_adapter("kw_grpo")
+    _use_policy()
     model.eval()
     c2_probs: List[float] = []
     c2_labels: List[int] = []
@@ -671,6 +699,7 @@ def run_arm_c2_brier_grpo(
     c2_summary = {
         "model_id": model_id,
         "sft_adapter_path": sft_adapter_path,
+        "adapter_stack": ["sft_ref", "kw_grpo"],  # the saved kw_grpo adapter is a delta ON TOP of SFT
         "n_steps": n_steps,
         "group_size": group_size,
         "kl_beta": kl_beta,
