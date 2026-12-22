@@ -88,6 +88,40 @@ def _parse_iso_day(date_str: str) -> dt.date:
     return dt.date.fromisoformat(str(date_str).strip()[:10])
 
 
+# Sources dated only by calendar day (no clock time), so same-evening items need a stricter cutoff.
+DAY_LEVEL_SOURCES = frozenset({"prior_speech_excerpt", "dcpd_official", "news_headline"})
+_MAX_US_UTC_OFFSET_HOURS = 10  # Hawaii; the largest offset `parse_dcpd_timestamp` can apply
+
+
+def day_level_cutoff(speech: Mapping[str, Any]) -> str:
+    """First calendar date NOT allowed for day-level context items (`item_date < cutoff`).
+
+    `speech_date` is a UTC date when the start time is known, so a 9:06 pm ET speech is dated
+    the NEXT day and `item_date < speech_date` would admit news and documents from its own evening.
+    When the UTC hour shows the local date may be the previous day, the cutoff moves back one day.
+    Posts carry exact timestamps and keep the plain `speech_date` rule.
+    """
+    speech_date = str(speech["speech_date"])[:10]
+    ts = str(speech.get("speech_timestamp_utc") or "")
+    exact = speech.get("has_exact_time")
+    if len(ts) < 13 or (exact is not None and not bool(exact)):
+        return speech_date  # undated speeches keep their local calendar date
+    # Unknown exactness is treated as exact: at worst this costs one day of freshness.
+    if int(ts[11:13]) < _MAX_US_UTC_OFFSET_HOURS:
+        return (_parse_iso_day(speech_date) - dt.timedelta(days=1)).isoformat()
+    return speech_date
+
+
+def assert_item_is_prior(item: Mapping[str, Any], speech_date: str, day_cutoff: str, label: str) -> None:
+    """Hard leakage guard shared by every pool builder and the audit."""
+    limit = day_cutoff if item["source"] in DAY_LEVEL_SOURCES else speech_date
+    if str(item["timestamp"])[:10] >= limit:
+        raise AssertionError(
+            f"Temporal leakage blocked on {label}: {item['source']} item {item['item_id']} "
+            f"({item['timestamp']}) >= {limit} (speech_date={speech_date})"
+        )
+
+
 def _read_jsonl(path: Path) -> List[Dict[str, Any]]:
     rows: List[Dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as f:
@@ -184,6 +218,8 @@ class CandidatePoolBuilder:
         speech_date = str(speech["speech_date"])[:10]
         speech_doc_id = str(speech.get("doc_id") or "")
         speech_ord = _parse_iso_day(speech_date).toordinal()
+        day_cutoff = day_level_cutoff(speech)
+        day_ord = _parse_iso_day(day_cutoff).toordinal()
         speech_state = _extract_state_token(str(speech.get("location") or ""))
 
         items: List[Dict[str, Any]] = []
@@ -191,12 +227,7 @@ class CandidatePoolBuilder:
         seen_shingles: List[Set[str]] = []
 
         def _try_add(item: Dict[str, Any]) -> bool:
-            # HARD LEAKAGE GUARD: item date must be STRICTLY < speech_date!
-            if item["timestamp"][:10] >= speech_date:
-                raise AssertionError(
-                    f"Temporal leakage blocked on {speech_doc_id}: item {item['item_id']} "
-                    f"({item['timestamp']}) >= speech_date ({speech_date})"
-                )
+            assert_item_is_prior(item, speech_date, day_cutoff, speech_doc_id)
             if item["item_id"] in seen_ids:
                 return False
             sh = _shingles(item["text"])
@@ -251,7 +282,7 @@ class CandidatePoolBuilder:
                             break
 
         # 3. Prior speech excerpts (strictly prior day, same-state first then most recent rallies/speeches)
-        hi_sp = bisect.bisect_left(self.speech_ordinals, speech_ord)
+        hi_sp = bisect.bisect_left(self.speech_ordinals, day_ord)
         if hi_sp > 0 and n_prior_speeches > 0:
             added_sp = 0
             # First up to 3 same-state prior speeches (most recent first)
@@ -293,14 +324,12 @@ def audit_pools_strict(pools_by_speech: Mapping[str, Mapping[str, Any]]) -> Dict
 
     for sid, entry in pools_by_speech.items():
         s_date = str(entry["speech_date"])[:10]
+        day_cutoff = str(entry.get("day_level_cutoff") or day_level_cutoff(entry))
         cands = entry["candidates"]
         pool_sizes.append(len(cands))
         for item in cands:
             total_items += 1
-            i_date = str(item["timestamp"])[:10]
-            if i_date >= s_date:
-                violations += 1
-                raise AssertionError(f"LEAKAGE AUDIT FAILED: {sid} ({s_date}) has item {item['item_id']} ({i_date})")
+            assert_item_is_prior(item, s_date, day_cutoff, f"{sid} [audit]")
             src = str(item["source"])
             source_counts[src] = source_counts.get(src, 0) + 1
             min_age_days = min(min_age_days, int(item.get("age_days", 1)))
@@ -349,6 +378,7 @@ def build_all_candidate_pools(
             "doc_id": doc_id,
             "speech_date": str(sp["speech_date"])[:10],
             "speech_timestamp_utc": str(sp.get("speech_timestamp_utc") or f"{sp['speech_date']}T00:00:00Z"),
+            "day_level_cutoff": day_level_cutoff(sp),
             "genre": str(sp.get("genre") or "SPEECH"),
             "location": str(sp.get("location") or ""),
             "title": str(sp.get("title") or ""),

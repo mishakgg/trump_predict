@@ -153,6 +153,14 @@ class SocialIndex:
         return self.records[start_idx:hi_idx]
 
 
+def format_post_line(platform: str, timestamp_utc: str, text: str) -> str:
+    """One `[RECENT_POSTS]` line; shared by SFT headers and RL prompts so they cannot drift."""
+    txt = str(text).strip()
+    if len(txt) > MAX_POST_SNIPPET_CHARS:
+        txt = txt[: MAX_POST_SNIPPET_CHARS - 3].rstrip() + "..."
+    return f"<{str(platform).upper()}> [{timestamp_utc}] {txt}"
+
+
 def format_context_header(
     speech_date: str,
     speech_timestamp_utc: str,
@@ -188,13 +196,9 @@ def format_context_header(
         post_lines.append("<NO_RECENT_POSTS>")
     else:
         for post in paired_posts:
-            platform = str(post.get("platform") or "SOCIAL").upper()
-            tag = f"<{platform}>"
-            ts = str(post["created_at_utc"])
-            txt = str(post["text"]).strip()
-            if len(txt) > MAX_POST_SNIPPET_CHARS:
-                txt = txt[: MAX_POST_SNIPPET_CHARS - 3].rstrip() + "..."
-            post_lines.append(f"{tag} [{ts}] {txt}")
+            post_lines.append(
+                format_post_line(post.get("platform") or "SOCIAL", str(post["created_at_utc"]), post["text"])
+            )
     post_lines.append("[/RECENT_POSTS]")
 
     return "\n".join(meta_lines + post_lines)

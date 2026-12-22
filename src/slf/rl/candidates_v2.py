@@ -15,9 +15,9 @@ Key upgrades over v1 (`candidates.py` + `states.py`):
      speeches (`RALLY` + GovInfo DCPD `REMARKS` + `GAGGLE` + `PRESS_CONF`/`INTERVIEW`), closing
      the 96% val/prospective genre mismatch while staying 100% disjoint from `rl_val_historical`,
      `sft_val_v2`, and `eval_prospective_v2`.
-  3. **100% Apples-to-Apples Eval Splits**: reuses the EXACT `rl_val_historical`, `rl_val_chrono`,
-     and `rl_prospective_locked` states from v1 (`F:\\slf_cache\\rl_pilot\\states\\`) so every v2
-     metric compares directly on the exact same 80 val and 80 locked prospective states!
+  3. **Same eval speeches as v1**: reuses the v1 `rl_val_historical`, `rl_val_chrono` and
+     `rl_prospective_locked` speeches (`F:\\slf_cache\\rl_pilot\\states\\`). Their states are re-cut
+     with the SFT-aligned prompt, so scores are NOT comparable with results from older states.
 """
 
 from __future__ import annotations
@@ -45,7 +45,9 @@ from slf.rl.candidates import (
     _read_jsonl,
     _shingles,
     _truncate_item_text,
+    assert_item_is_prior,
     audit_pools_strict,
+    day_level_cutoff,
 )
 from slf.rl.states import cut_speech_into_states, year_bucket_for_date
 
@@ -247,6 +249,8 @@ class CandidatePoolBuilderV2:
         speech_date = str(speech["speech_date"])[:10]
         speech_doc_id = str(speech.get("doc_id") or "")
         speech_ord = _parse_iso_day(speech_date).toordinal()
+        day_cutoff = day_level_cutoff(speech)
+        day_ord = _parse_iso_day(day_cutoff).toordinal()
         speech_state = _extract_state_token(str(speech.get("location") or ""))
 
         items: List[Dict[str, Any]] = []
@@ -254,11 +258,7 @@ class CandidatePoolBuilderV2:
         seen_shingles: List[Set[str]] = []
 
         def _try_add(item: Dict[str, Any]) -> bool:
-            if item["timestamp"][:10] >= speech_date:
-                raise AssertionError(
-                    f"Temporal leakage blocked on {speech_doc_id}: item {item['item_id']} "
-                    f"({item['timestamp']}) >= speech_date ({speech_date})"
-                )
+            assert_item_is_prior(item, speech_date, day_cutoff, speech_doc_id)
             if item["item_id"] in seen_ids:
                 return False
             sh = _shingles(item["text"])
@@ -306,7 +306,7 @@ class CandidatePoolBuilderV2:
                             break
 
         # 3. Topical Multi-Chunk Prior Speech Excerpts (same-state + recent + BM25 topical!)
-        hi_ch = bisect.bisect_left(self.chunk_ordinals, speech_ord)
+        hi_ch = bisect.bisect_left(self.chunk_ordinals, day_ord)
         if hi_ch > 0 and n_prior_speech_chunks > 0:
             added_ch = 0
             per_doc_cap: Dict[str, int] = {}
@@ -354,7 +354,7 @@ class CandidatePoolBuilderV2:
 
         # 4. Official White House Written DCPD Context (strictly prior day, <= 45d)
         if self.dcpd_records and n_dcpd_official > 0:
-            hi_dc = bisect.bisect_left(self.dcpd_ordinals, speech_ord)
+            hi_dc = bisect.bisect_left(self.dcpd_ordinals, day_ord)
             lo_dc_rec = bisect.bisect_left(self.dcpd_ordinals, speech_ord - 10)
             added_dc = 0
             # 4a. Up to 3 freshest official White House docs
@@ -380,7 +380,7 @@ class CandidatePoolBuilderV2:
 
         # 5. Daily News Headlines (strictly prior day, 2015-2026)
         if self.news_records and n_news_headlines > 0:
-            hi_nw = bisect.bisect_left(self.news_ordinals, speech_ord)
+            hi_nw = bisect.bisect_left(self.news_ordinals, day_ord)
             lo_nw_rec = bisect.bisect_left(self.news_ordinals, speech_ord - 4)
             added_nw = 0
             # 5a. Up to 4 most recent US-priority headlines (1-4 days prior)
@@ -435,14 +435,17 @@ def build_rl_v2_dataset(
         if str(rec.get("genre", "")).upper() != "TWITTER_DAILY":
             all_by_id[str(rec["doc_id"])] = rec
 
-    # Preserve EXACT v1 eval & prospective states for 100% apples-to-apples comparison!
+    # Keep the v1 eval & prospective SPEECHES, but re-cut their states with the current prompt format
     preserved_eval_doc_ids: Set[str] = set()
-    preserved_dfs: Dict[str, pd.DataFrame] = {}
+    preserved_ids: Dict[str, List[str]] = {}
     for sp in ("rl_val_historical", "rl_val_chrono", "rl_prospective_locked"):
         v1_pq = v1_rl_dir / "states" / f"{sp}.parquet"
         df = pd.read_parquet(v1_pq)
-        preserved_dfs[sp] = df
-        preserved_eval_doc_ids.update(df["doc_id"].astype(str).unique().tolist())
+        preserved_ids[sp] = df["doc_id"].astype(str).unique().tolist()
+        preserved_eval_doc_ids.update(preserved_ids[sp])
+    lost = preserved_eval_doc_ids - set(all_by_id)
+    if lost:
+        raise ValueError(f"{len(lost)} v1 eval speeches are missing from the corpus, e.g. {sorted(lost)[:3]}")
 
     # Build expanded multi-genre rl_train strictly disjoint from all eval/prospective doc_ids!
     rng = random.Random(seed)
@@ -499,6 +502,7 @@ def build_rl_v2_dataset(
             "doc_id": did,
             "speech_date": str(sp["speech_date"])[:10],
             "speech_timestamp_utc": str(sp.get("speech_timestamp_utc") or f"{sp['speech_date']}T00:00:00Z"),
+            "day_level_cutoff": day_level_cutoff(sp),
             "genre": str(sp.get("genre") or "SPEECH"),
             "location": str(sp.get("location") or ""),
             "title": str(sp.get("title") or ""),
@@ -539,8 +543,10 @@ def build_rl_v2_dataset(
         "file_mb": round(train_pq.stat().st_size / 1e6, 2),
     }
 
-    for sp_name, df in preserved_dfs.items():
-        df2 = df.copy()
+    for sp_name, doc_ids in preserved_ids.items():
+        df2 = pd.DataFrame(
+            [st for did in doc_ids for st in cut_speech_into_states(all_by_id[did], split_name=sp_name)]
+        )
         df2["pool_size"] = [len(pools_by_speech[str(d)]["candidates"]) for d in df2["doc_id"]]
         out_pq = states_dir / f"{sp_name}.parquet"
         df2.to_parquet(out_pq, index=False, compression="zstd", compression_level=9)

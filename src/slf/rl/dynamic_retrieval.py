@@ -26,6 +26,8 @@ from slf.rl.candidates import (
     _parse_iso_day,
     _read_jsonl,
     _shingles,
+    assert_item_is_prior,
+    day_level_cutoff,
 )
 from slf.rl.candidates_v2 import CandidatePoolBuilderV2
 from slf.rl.eval import EmbeddingTopKSelector, evaluate_selectors
@@ -50,6 +52,8 @@ def build_dynamic_pool_for_state(
     speech_date = str(state["speech_date"])[:10]
     speech_doc_id = str(state.get("doc_id") or "")
     speech_ord = _parse_iso_day(speech_date).toordinal()
+    day_cutoff = day_level_cutoff(state)
+    day_ord = _parse_iso_day(day_cutoff).toordinal()
     speech_state = _extract_state_token(str(state.get("location") or ""))
 
     # Live query = last 384 spoken words BEFORE checkpoint t + event metadata (strictly causal!)
@@ -63,11 +67,7 @@ def build_dynamic_pool_for_state(
     seen_shingles: List[Set[str]] = []
 
     def _try_add(item: Dict[str, Any]) -> bool:
-        if item["timestamp"][:10] >= speech_date:
-            raise AssertionError(
-                f"Dynamic pool leakage blocked on {state.get('state_id')}: "
-                f"{item['item_id']} ({item['timestamp']}) >= {speech_date}"
-            )
+        assert_item_is_prior(item, speech_date, day_cutoff, str(state.get("state_id")))
         if item["item_id"] in seen_ids:
             return False
         sh = _shingles(item["text"])
@@ -104,7 +104,7 @@ def build_dynamic_pool_for_state(
                         break
 
     # 3. Live-prefix BM25 topical prior-speech chunks (past 365 days + same-state!)
-    hi_ch = bisect.bisect_left(builder.chunk_ordinals, speech_ord)
+    hi_ch = bisect.bisect_left(builder.chunk_ordinals, day_ord)
     if hi_ch > 0 and n_live_speech_chunks > 0 and builder.chunk_bm25 is not None and live_query:
         lo_ch = bisect.bisect_left(builder.chunk_ordinals, speech_ord - 365)
         elig_ch = {
@@ -128,7 +128,7 @@ def build_dynamic_pool_for_state(
 
     # 4. Live-prefix Official White House DCPD written docs (past 60 days)
     if builder.dcpd_records and n_live_dcpd > 0 and builder.dcpd_bm25 is not None and live_query:
-        hi_dc = bisect.bisect_left(builder.dcpd_ordinals, speech_ord)
+        hi_dc = bisect.bisect_left(builder.dcpd_ordinals, day_ord)
         lo_dc = bisect.bisect_left(builder.dcpd_ordinals, speech_ord - 60)
         elig_dc = {i for i in range(lo_dc, hi_dc) if str(builder.dcpd_records[i]["doc_id"]) not in seen_ids}
         if elig_dc:
@@ -142,7 +142,7 @@ def build_dynamic_pool_for_state(
 
     # 5. Live-prefix Daily News Headlines (past 14 days, strictly < speech_date)
     if builder.news_records and n_live_news > 0 and builder.news_bm25 is not None and live_query:
-        hi_nw = bisect.bisect_left(builder.news_ordinals, speech_ord)
+        hi_nw = bisect.bisect_left(builder.news_ordinals, day_ord)
         lo_nw = bisect.bisect_left(builder.news_ordinals, speech_ord - 14)
         elig_nw = {i for i in range(lo_nw, hi_nw) if str(builder.news_records[i]["headline_id"]) not in seen_ids}
         if elig_nw:
