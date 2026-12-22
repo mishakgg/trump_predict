@@ -93,9 +93,13 @@ def score_per_speech_chunks(
                 continue
             full = pref_ids + body_ids
             inp = torch.tensor([full], dtype=torch.long, device=device)
-            logits = model(input_ids=inp, use_cache=False).logits[0, len(pref_ids) - 1 : len(full) - 1].float()
+            logits_bf16 = model(input_ids=inp, use_cache=False).logits[0, len(pref_ids) - 1 : len(full) - 1]
             y = inp[0, len(pref_ids) : len(full)]
-            nll_sum = float(F.cross_entropy(logits, y, reduction="sum").item())
+            # Slice-wise FP32 CE keeps peak VRAM tiny even for 24B models with large vocabularies!
+            nll_sum = 0.0
+            for s_i in range(0, int(y.shape[0]), 512):
+                e_i = min(int(y.shape[0]), s_i + 512)
+                nll_sum += float(F.cross_entropy(logits_bf16[s_i:e_i].float(), y[s_i:e_i], reduction="sum").item())
             scored_bytes = max(1, len(tok.decode(body_ids, skip_special_tokens=True).encode("utf-8")))
             tot_nll += nll_sum
             tot_toks += len(body_ids)
@@ -105,7 +109,7 @@ def score_per_speech_chunks(
                 "bytes": scored_bytes,
                 "bpb": round(nll_sum / (scored_bytes * math.log(2.0)), 6),
             }
-            del inp, logits
+            del inp, logits_bf16
 
     bpb = tot_nll / (max(1, tot_bytes) * math.log(2.0))
     ppl = math.exp(tot_nll / max(1, tot_toks))
@@ -193,12 +197,17 @@ def evaluate_same_tokenizer_token_ensemble(
             for _did, pref_ids, body_ids, _bb in prepped:
                 full = pref_ids + body_ids
                 inp = torch.tensor([full], dtype=torch.long, device=device)
-                logits = model(input_ids=inp, use_cache=False).logits[0, len(pref_ids) - 1 : len(full) - 1].float()
+                logits_bf16 = model(input_ids=inp, use_cache=False).logits[0, len(pref_ids) - 1 : len(full) - 1]
                 y = inp[0, len(pref_ids) : len(full)]
-                log_probs = F.log_softmax(logits, dim=-1)
-                tok_lp = log_probs[torch.arange(len(y), device=device), y].cpu().numpy()
-                lp_chunks.append(tok_lp)
-                del inp, logits, log_probs
+                slices: List[np.ndarray] = []
+                for s_i in range(0, int(y.shape[0]), 512):
+                    e_i = min(int(y.shape[0]), s_i + 512)
+                    sl_lp = F.log_softmax(logits_bf16[s_i:e_i].float(), dim=-1)
+                    sl_y = y[s_i:e_i]
+                    slices.append(sl_lp[torch.arange(len(sl_y), device=device), sl_y].cpu().numpy())
+                    del sl_lp
+                lp_chunks.append(np.concatenate(slices, axis=0))
+                del inp, logits_bf16
         arr = np.concatenate(lp_chunks, axis=0)
         member_logps[mname] = arr
         member_bpbs[mname] = round(float(-arr.sum()) / (tot_bytes * math.log(2.0)), 6)

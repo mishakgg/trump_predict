@@ -22,7 +22,7 @@ import logging
 import math
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -38,13 +38,39 @@ def _read_jsonl(path: Path) -> List[Dict[str, Any]]:
     return rows
 
 
-def _fit_optimal_temp_1d(nll_by_t_fn, grid: Sequence[float] = (0.85, 0.90, 0.95, 0.98, 1.0, 1.02, 1.05, 1.10, 1.15)) -> float:
-    best_t, best_v = 1.0, float("inf")
-    for t in grid:
-        v = float(nll_by_t_fn(t))
-        if v < best_v:
-            best_v, best_t = v, float(t)
-    return best_t
+def _chunked_ce_sum_and_temp_grid(
+    logits_bf16: Any,
+    targets: Any,
+    temp_grid: Sequence[float] = (0.85, 0.90, 0.95, 0.98, 1.0, 1.02, 1.05, 1.10, 1.15),
+    slice_len: int = 512,
+) -> Tuple[float, Dict[float, float]]:
+    """Compute exact FP32 cross-entropy sums across temperature grid in memory-safe 512-token slices."""
+    import torch.nn.functional as F
+
+    grid_sums: Dict[float, float] = {float(t): 0.0 for t in temp_grid}
+    n_tok = int(targets.shape[0])
+    for s in range(0, n_tok, slice_len):
+        e = min(n_tok, s + slice_len)
+        sl_logits = logits_bf16[s:e].float()
+        sl_y = targets[s:e]
+        for t in temp_grid:
+            t_f = float(t)
+            scaled = sl_logits if t_f == 1.0 else (sl_logits / t_f)
+            grid_sums[t_f] += float(F.cross_entropy(scaled, sl_y, reduction="sum").item())
+    return grid_sums[1.0], grid_sums
+
+
+def _chunked_ce_mean_trainable(logits_bf16: Any, targets: Any, slice_len: int = 512) -> Any:
+    """Differentiable memory-safe FP32 cross-entropy mean over 512-token slices."""
+    import torch.nn.functional as F
+
+    n_tok = int(targets.shape[0])
+    total = None
+    for s in range(0, n_tok, slice_len):
+        e = min(n_tok, s + slice_len)
+        part = F.cross_entropy(logits_bf16[s:e].float(), targets[s:e], reduction="sum")
+        total = part if total is None else (total + part)
+    return total / float(max(1, n_tok))
 
 
 def evaluate_causal_ttt(
@@ -88,9 +114,14 @@ def evaluate_causal_ttt(
         load_kw["torch_dtype"] = load_kw.pop("dtype")
         base = AutoModelForCausalLM.from_pretrained(model_id, **load_kw)
 
+    for p in base.parameters():
+        p.requires_grad_(False)
+    if hasattr(base, "gradient_checkpointing_enable"):
+        base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    if hasattr(base, "enable_input_require_grads"):
+        base.enable_input_require_grads()
+
     model = PeftModel.from_pretrained(base, adapter_path, is_trainable=True)
-    if hasattr(model, "gradient_checkpointing_enable"):
-        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     # Snapshot initial LoRA weights θ_0 cleanly in CPU float32 for instant per-speech reset & proximal anchor
     lora_params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
@@ -116,13 +147,18 @@ def evaluate_causal_ttt(
     long_docs = long_docs[:max_speeches]
     logger.info("Causal TTT eval on %d long speeches (>= %d tokens, chunk=%d)", len(long_docs), min_tokens, chunk_tokens)
 
+    temp_grid = (0.85, 0.90, 0.95, 0.98, 1.0, 1.02, 1.05, 1.10, 1.15)
     totals = {
         "static_nll": 0.0,
+        "static_temp_nll": 0.0,
         "ttt_nll": 0.0,
+        "ttt_temp_nll": 0.0,
         "tokens": 0,
         "bytes": 0,
         "static_later_nll": 0.0,
+        "static_temp_later_nll": 0.0,
         "ttt_later_nll": 0.0,
+        "ttt_temp_later_nll": 0.0,
         "later_tokens": 0,
         "later_bytes": 0,
     }
@@ -145,29 +181,41 @@ def evaluate_causal_ttt(
         if len(chunks) < 2:
             continue
 
-        # 1. Static SFT baseline pass
+        # 1. Static SFT + Online Dynamic Temperature Scaling baseline pass (strictly causal!)
         _reset_lora()
         model.eval()
-        sp_stat_nll, sp_stat_later, sp_toks, sp_bytes, sp_later_b = 0.0, 0.0, 0, 0, 0
+        sp_stat_nll, sp_stat_temp_nll, sp_stat_later, sp_stat_temp_later = 0.0, 0.0, 0.0, 0.0
+        sp_toks, sp_bytes, sp_later_b = 0, 0, 0
+        past_stat_grid: Dict[float, float] = {t: 0.0 for t in temp_grid}
+        cur_stat_t = 1.0
         with torch.inference_mode():
             for c_i, (pref, c_toks, c_bytes) in enumerate(chunks):
                 full = pref + c_toks
                 inp = torch.tensor([full], dtype=torch.long, device=device)
-                logits = model(input_ids=inp, use_cache=False).logits[0, len(pref) - 1 : len(full) - 1].float()
+                logits_bf16 = model(input_ids=inp, use_cache=False).logits[0, len(pref) - 1 : len(full) - 1]
                 y = inp[0, len(pref) : len(full)]
-                nll = float(F.cross_entropy(logits, y, reduction="sum").item())
+                nll, g_sums = _chunked_ce_sum_and_temp_grid(logits_bf16, y, temp_grid=temp_grid)
+                nll_t = g_sums[cur_stat_t]
                 sp_stat_nll += nll
+                sp_stat_temp_nll += nll_t
                 sp_toks += len(c_toks)
                 sp_bytes += c_bytes
                 if c_i >= 1:
                     sp_stat_later += nll
+                    sp_stat_temp_later += nll_t
                     sp_later_b += c_bytes
-                del inp, logits
+                # Update causal online temperature strictly AFTER scoring chunk c_i!
+                for t_val, s_val in g_sums.items():
+                    past_stat_grid[t_val] += s_val
+                cur_stat_t = min(past_stat_grid, key=lambda t_val: past_stat_grid[t_val])
+                del inp, logits_bf16
 
-        # 2. Strictly Causal TTT pass (score chunk c FIRST, THEN adapt on chunk c for chunk c+1!)
+        # 2. Strictly Causal TTT + Online Dynamic Temperature pass
         _reset_lora()
         opt = torch.optim.AdamW([p for _, p in lora_params], lr=ttt_lr, weight_decay=0.0)
-        sp_ttt_nll, sp_ttt_later = 0.0, 0.0
+        sp_ttt_nll, sp_ttt_temp_nll, sp_ttt_later, sp_ttt_temp_later = 0.0, 0.0, 0.0, 0.0
+        past_ttt_grid: Dict[float, float] = {t: 0.0 for t in temp_grid}
+        cur_ttt_t = 1.0
         for c_i, (pref, c_toks, c_bytes) in enumerate(chunks):
             full = pref + c_toks
             inp = torch.tensor([full], dtype=torch.long, device=device)
@@ -175,19 +223,25 @@ def evaluate_causal_ttt(
             # (a) Strictly causal evaluation BEFORE updating on chunk c!
             model.eval()
             with torch.inference_mode():
-                logits = model(input_ids=inp, use_cache=False).logits[0, len(pref) - 1 : len(full) - 1].float()
-                nll = float(F.cross_entropy(logits, y, reduction="sum").item())
+                logits_bf16 = model(input_ids=inp, use_cache=False).logits[0, len(pref) - 1 : len(full) - 1]
+                nll, g_sums = _chunked_ce_sum_and_temp_grid(logits_bf16, y, temp_grid=temp_grid)
+                nll_t = g_sums[cur_ttt_t]
                 sp_ttt_nll += nll
+                sp_ttt_temp_nll += nll_t
                 if c_i >= 1:
                     sp_ttt_later += nll
-                del logits
+                    sp_ttt_temp_later += nll_t
+                for t_val, s_val in g_sums.items():
+                    past_ttt_grid[t_val] += s_val
+                cur_ttt_t = min(past_ttt_grid, key=lambda t_val: past_ttt_grid[t_val])
+                del logits_bf16
             # (b) Proximal-regularized causal adaptation AFTER scoring chunk c (if not last chunk)
             if c_i < len(chunks) - 1:
                 model.train()
                 for _st in range(ttt_steps):
                     opt.zero_grad(set_to_none=True)
-                    logits_tr = model(input_ids=inp, use_cache=False).logits[0, len(pref) - 1 : len(full) - 1].float()
-                    ce_loss = F.cross_entropy(logits_tr, y, reduction="mean")
+                    logits_tr = model(input_ids=inp, use_cache=False).logits[0, len(pref) - 1 : len(full) - 1]
+                    ce_loss = _chunked_ce_mean_trainable(logits_tr, y, slice_len=512)
                     prox = sum(
                         ((p.float() - init_state[n].to(device=device, dtype=torch.float32)) ** 2).sum()
                         for n, p in lora_params
@@ -200,16 +254,22 @@ def evaluate_causal_ttt(
             del inp
 
         stat_bpb = sp_stat_nll / (sp_bytes * math.log(2.0))
+        stat_t_bpb = sp_stat_temp_nll / (sp_bytes * math.log(2.0))
         ttt_bpb = sp_ttt_nll / (sp_bytes * math.log(2.0))
+        ttt_t_bpb = sp_ttt_temp_nll / (sp_bytes * math.log(2.0))
         later_stat_bpb = sp_stat_later / (max(1, sp_later_b) * math.log(2.0))
         later_ttt_bpb = sp_ttt_later / (max(1, sp_later_b) * math.log(2.0))
 
         totals["static_nll"] += sp_stat_nll
+        totals["static_temp_nll"] += sp_stat_temp_nll
         totals["ttt_nll"] += sp_ttt_nll
+        totals["ttt_temp_nll"] += sp_ttt_temp_nll
         totals["tokens"] += sp_toks
         totals["bytes"] += sp_bytes
         totals["static_later_nll"] += sp_stat_later
+        totals["static_temp_later_nll"] += sp_stat_temp_later
         totals["ttt_later_nll"] += sp_ttt_later
+        totals["ttt_temp_later_nll"] += sp_ttt_temp_later
         totals["later_tokens"] += (sp_toks - len(chunks[0][1]))
         totals["later_bytes"] += sp_later_b
 
@@ -219,27 +279,35 @@ def evaluate_causal_ttt(
                 "speech_date": str(doc.get("speech_date")),
                 "n_chunks": len(chunks),
                 "static_bpb": round(stat_bpb, 5),
+                "online_temp_bpb": round(stat_t_bpb, 5),
                 "ttt_bpb": round(ttt_bpb, 5),
+                "ttt_plus_temp_bpb": round(ttt_t_bpb, 5),
                 "gain_bpb": round(stat_bpb - ttt_bpb, 5),
                 "later_chunks_gain_bpb": round(later_stat_bpb - later_ttt_bpb, 5),
+                "final_ttt_temp": cur_ttt_t,
             }
         )
         logger.info(
-            "TTT [%d/%d] %s (%d chunks) | static=%.5f -> ttt=%.5f (gain=%+.5f | later=%+.5f)",
+            "TTT [%d/%d] %s (%d chunks) | static=%.5f -> temp=%.5f -> ttt=%.5f -> ttt+temp=%.5f (later=%+.5f)",
             sp_idx + 1,
             len(long_docs),
             doc.get("doc_id"),
             len(chunks),
             stat_bpb,
+            stat_t_bpb,
             ttt_bpb,
-            stat_bpb - ttt_bpb,
+            ttt_t_bpb,
             later_stat_bpb - later_ttt_bpb,
         )
 
     ov_stat_bpb = totals["static_nll"] / (max(1, totals["bytes"]) * math.log(2.0))
+    ov_temp_bpb = totals["static_temp_nll"] / (max(1, totals["bytes"]) * math.log(2.0))
     ov_ttt_bpb = totals["ttt_nll"] / (max(1, totals["bytes"]) * math.log(2.0))
+    ov_ttt_temp_bpb = totals["ttt_temp_nll"] / (max(1, totals["bytes"]) * math.log(2.0))
     ov_later_stat = totals["static_later_nll"] / (max(1, totals["later_bytes"]) * math.log(2.0))
+    ov_later_temp = totals["static_temp_later_nll"] / (max(1, totals["later_bytes"]) * math.log(2.0))
     ov_later_ttt = totals["ttt_later_nll"] / (max(1, totals["later_bytes"]) * math.log(2.0))
+    ov_later_ttt_temp = totals["ttt_temp_later_nll"] / (max(1, totals["later_bytes"]) * math.log(2.0))
 
     summary = {
         "model_id": model_id,
@@ -251,11 +319,17 @@ def evaluate_causal_ttt(
         "ttt_steps": ttt_steps,
         "prox_lambda": prox_lambda,
         "overall_static_bpb": round(ov_stat_bpb, 6),
+        "overall_online_temp_bpb": round(ov_temp_bpb, 6),
         "overall_ttt_bpb": round(ov_ttt_bpb, 6),
+        "overall_ttt_plus_temp_bpb": round(ov_ttt_temp_bpb, 6),
         "overall_gain_bpb": round(ov_stat_bpb - ov_ttt_bpb, 6),
+        "overall_ttt_plus_temp_gain_bpb": round(ov_stat_bpb - ov_ttt_temp_bpb, 6),
         "later_chunks_static_bpb": round(ov_later_stat, 6),
+        "later_chunks_online_temp_bpb": round(ov_later_temp, 6),
         "later_chunks_ttt_bpb": round(ov_later_ttt, 6),
+        "later_chunks_ttt_plus_temp_bpb": round(ov_later_ttt_temp, 6),
         "later_chunks_gain_bpb": round(ov_later_stat - ov_later_ttt, 6),
+        "later_chunks_ttt_plus_temp_gain_bpb": round(ov_later_stat - ov_later_ttt_temp, 6),
         "elapsed_sec": round(time.perf_counter() - t0, 1),
         "per_speech": per_speech_rows,
     }

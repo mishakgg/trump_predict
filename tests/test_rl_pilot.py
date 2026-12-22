@@ -206,3 +206,28 @@ def test_post_stage4_priorities_causality_and_dynamic_pool():
     )
     assert "<DCPD_OFFICIAL>" in hdr and "<NEWS_HEADLINE>" in hdr
     assert hdr.index("EO item") < hdr.index("News item")
+
+    # 4. Arm C2 Brier prob parser (CPU-safe) & Priority #5 chunked CE (when torch is available)
+    from slf.rl.arm_c_keywords import parse_brier_prob
+
+    assert math.isclose(parse_brier_prob("He posted about border security. PROB: 0.78"), 0.78, rel_tol=1e-5)
+    assert math.isclose(parse_brier_prob("Unlikely topic, probability = 12%"), 0.12, rel_tol=1e-5)
+    assert parse_brier_prob("no number here") is None
+
+    try:
+        import torch
+        import torch.nn.functional as F
+    except ImportError:
+        return
+
+    from slf.eval.causal_ttt import _chunked_ce_mean_trainable, _chunked_ce_sum_and_temp_grid
+
+    logits = torch.randn(30, 17, requires_grad=True)
+    targets = torch.randint(0, 17, (30,))
+    ce_sum, g_sums = _chunked_ce_sum_and_temp_grid(logits.detach(), targets, temp_grid=(0.9, 1.0, 1.1), slice_len=7)
+    ref_sum = float(F.cross_entropy(logits.detach().float(), targets, reduction="sum").item())
+    assert math.isclose(ce_sum, ref_sum, rel_tol=1e-5)
+    assert math.isclose(g_sums[1.0], ref_sum, rel_tol=1e-5)
+    tr_loss = _chunked_ce_mean_trainable(logits, targets, slice_len=7)
+    tr_loss.backward()
+    assert logits.grad is not None and torch.isfinite(logits.grad).all()
