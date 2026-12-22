@@ -13,6 +13,7 @@ Checkpoints per speech (§3.3):
   - Cut every ~800 tokens (~600 words), up to 10 states per speech
   - Prefix: last ~2,048 tokens (~1,536 words) before checkpoint t
   - Target: next ~384 tokens (~288 words) after checkpoint t (measured in exact UTF-8 bytes)
+  - The forecaster text is a verbatim slice of the SFT transcript (all speakers, tags, line breaks)
 
 Also calls `build_all_candidate_pools()` so pools and states stay 100% synchronized and audited!
 """
@@ -23,13 +24,16 @@ import argparse
 import json
 import logging
 import random
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import pandas as pd
 
 from slf.config import ProjectPaths
+from slf.data.build_corpus import format_context_header
 from slf.rl.candidates import build_all_candidate_pools
+from slf.training.sft_lora import build_speech_spans
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +61,27 @@ def year_bucket_for_date(speech_date: str, split_name: str = "") -> str:
     return "2023-2025"
 
 
+_EVENT_META_RE = re.compile(r"\[EVENT_META\].*?\[/EVENT_META\]", flags=re.DOTALL)
+_NON_SPACE_RE = re.compile(r"\S+")
+
+
+def _event_meta_block(speech: Mapping[str, Any]) -> str:
+    """The `[EVENT_META]` block exactly as SFT saw it (rebuilt only if the record has no header)."""
+    m = _EVENT_META_RE.search(str(speech.get("context_header") or ""))
+    if m:
+        return m.group(0)
+    speech_date = str(speech["speech_date"])[:10]
+    header = format_context_header(
+        speech_date=speech_date,
+        speech_timestamp_utc=str(speech.get("speech_timestamp_utc") or f"{speech_date}T00:00:00Z"),
+        genre=str(speech.get("genre") or "SPEECH"),
+        location=str(speech.get("location") or ""),
+        title=str(speech.get("title") or ""),
+        paired_posts=[],
+    )
+    return _EVENT_META_RE.search(header).group(0)
+
+
 def cut_speech_into_states(
     speech: Mapping[str, Any],
     *,
@@ -65,25 +90,62 @@ def cut_speech_into_states(
     stride_words: int = 600,     # ~800 tokens
     max_prefix_words: int = 1536,  # ~2,048 tokens
     target_words: int = 288,     # ~384 tokens
+    max_target_span_words: int = 600,
     max_states_per_speech: int = 10,
 ) -> List[Dict[str, Any]]:
-    """Cut a single speech's TRUMP spoken text into non-overlapping target checkpoints."""
+    """Cut one speech into checkpoints on the SAME transcript text that SFT trains on.
+
+    Positions count TRUMP words, as before. The forecaster's text is a verbatim slice of the SFT
+    body, so other speakers' turns, speaker tags and line breaks are kept:
+      - `prompt_prefix`: up to `max_prefix_words` words (any speaker) before the checkpoint
+      - `target_spans_json`: `[[text, is_scored], ...]`; only TRUMP text is scored
+    A target stops after `max_target_span_words` words from any speaker, so a long question or a
+    joint-press-conference statement cannot blow up the window. If that leaves less than half of
+    `target_words`, the checkpoint is skipped; `state_id` keeps its position number either way.
+
+    `prefix_text` / `target_text` stay TRUMP-only plain words, for retrieval and the policy.
+    """
     doc_id = str(speech["doc_id"])
     speech_date = str(speech["speech_date"])[:10]
-    text = str(speech.get("trump_text") or "").strip()
-    words = text.split()
-    n_words = len(words)
+    _, spans = build_speech_spans(speech)
+
+    body = ""
+    span_bounds: List[Tuple[int, int, bool]] = []
+    words: List[Tuple[int, int, int]] = []  # (start char, end char, span index)
+    for s_idx, (text, is_trump) in enumerate(spans):
+        base = len(body)
+        words.extend((base + m.start(), base + m.end(), s_idx) for m in _NON_SPACE_RE.finditer(text))
+        body += text
+        span_bounds.append((base, len(body), is_trump))
+    trump_idx = [i for i, w in enumerate(words) if span_bounds[w[2]][2]]
+    n_words = len(trump_idx)
     if n_words < skip_words + target_words:
         return []
 
+    def _plain(idxs: Sequence[int]) -> str:
+        return " ".join(body[words[i][0] : words[i][1]] for i in idxs)
+
+    event_meta = _event_meta_block(speech)
     states: List[Dict[str, Any]] = []
-    pos = skip_words
-    ckpt_idx = 0
-    while pos + target_words <= n_words and ckpt_idx < max_states_per_speech:
-        pref_start = max(0, pos - max_prefix_words)
-        prefix_text = " ".join(words[pref_start:pos])
-        target_text = " ".join(words[pos : pos + target_words])
-        rem_text = " ".join(words[pos : min(n_words, pos + 2000)])  # for secondary full-remainder check
+    for ckpt_idx in range(max_states_per_speech):
+        pos = skip_words + ckpt_idx * stride_words
+        if pos + target_words > n_words:
+            break
+        first = trump_idx[pos]
+        targ_idx = [i for i in trump_idx[pos : pos + target_words] if i < first + max_target_span_words]
+        if len(targ_idx) < target_words // 2:
+            continue
+        # Mid-turn, the space before the first target word belongs to the target (BPE joins them).
+        same_span = first > 0 and words[first - 1][2] == words[first][2]
+        ckpt_char = words[first - 1][1] if same_span else words[first][0]
+        end_char = words[targ_idx[-1]][1]
+        pref_first = max(0, first - max_prefix_words)
+        target_spans = [
+            [body[max(lo, ckpt_char) : min(hi, end_char)], bool(is_trump)]
+            for lo, hi, is_trump in span_bounds
+            if min(hi, end_char) > max(lo, ckpt_char)
+        ]
+        target_text = _plain(targ_idx)
         states.append(
             {
                 "state_id": f"{doc_id}__s{ckpt_idx:02d}",
@@ -92,19 +154,22 @@ def cut_speech_into_states(
                 "year_bucket": year_bucket_for_date(speech_date, split_name),
                 "speech_date": speech_date,
                 "speech_timestamp_utc": str(speech.get("speech_timestamp_utc") or f"{speech_date}T00:00:00Z"),
+                # Records without a timestamp are undated; see `candidates.day_level_cutoff`
+                "has_exact_time": bool(speech.get("has_exact_time", bool(speech.get("speech_timestamp_utc")))),
                 "genre": str(speech.get("genre") or "SPEECH"),
                 "location": str(speech.get("location") or ""),
                 "title": str(speech.get("title") or ""),
                 "ckpt_index": ckpt_idx,
                 "progress_frac": round(pos / max(1, n_words), 4),
-                "prefix_text": prefix_text,
+                "event_meta": event_meta,
+                "prompt_prefix": body[words[pref_first][0] : ckpt_char],
+                "target_spans_json": json.dumps(target_spans, ensure_ascii=False),
+                "prefix_text": _plain(trump_idx[max(0, pos - max_prefix_words) : pos]),
                 "target_text": target_text,
-                "target_utf8_bytes": len(target_text.encode("utf-8")),
-                "remainder_preview": rem_text[:2400],
+                "target_utf8_bytes": sum(len(t.encode("utf-8")) for t, scored in target_spans if scored),
+                "remainder_preview": _plain(trump_idx[pos : pos + 2000])[:2400],
             }
         )
-        ckpt_idx += 1
-        pos += stride_words
 
     return states
 

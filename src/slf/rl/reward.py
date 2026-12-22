@@ -1,12 +1,13 @@
 """Step 3: Fast batched frozen-forecaster reward service & singleton-gain diagnostic.
 
 Matches `rl_pilot_plan.md` §3.5, §4.1, and §5 Step 3:
-  - Uses the EXACT canonical SFT header format (`[EVENT_META]` + `[RECENT_POSTS]` in strict
-    ascending timestamp order, `<NO_RECENT_POSTS>` when empty, followed by `\n\n[TRUMP]: {prefix}{target}`).
+  - Uses the SFT header format (`[EVENT_META]` + `[RECENT_POSTS]` in strict ascending timestamp
+    order, `<NO_RECENT_POSTS>` when empty) followed by a verbatim slice of the SFT transcript.
+    Only TRUMP tokens in the target are scored.
   - Runs batched teacher-forced forward passes through the FROZEN forecaster (`4B` or `9B` SFT),
     projecting `lm_head` ONLY on the `~384` target tokens (~8x lower logit compute/VRAM!).
   - Returns exact target **bits per byte (`NLL(S)`)**, plus reward `R(s, S) = NLL(∅) - NLL(S) - λ * tokens(S) / 1000`.
-  - Caches every `(model_tag, state_id, frozenset(item_ids))` score in an on-disk SQLite cache
+  - Caches every `(model_tag, state_id, item_ids + prompt-text hash)` score in an on-disk SQLite cache
     so repeated subsets across diagnostics, baselines, and GRPO epochs are instant (0 ms).
   - Includes the mandatory **Singleton Diagnostic** (run BEFORE any RL!) checking the kill
     criterion (`best_singleton_gain - most_recent_gain < 0.002 bpb`).
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import logging
 import math
@@ -27,7 +29,9 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from slf.data.build_corpus import format_post_line
 from slf.rl.candidates import load_pools_map
+from slf.training.sft_lora import IGNORE_INDEX, tokenize_spans_with_exact_mask
 
 logger = logging.getLogger(__name__)
 
@@ -35,46 +39,74 @@ logger = logging.getLogger(__name__)
 def format_sft_aligned_rl_prompt(
     state: Mapping[str, Any],
     selected_items: Sequence[Mapping[str, Any]],
-) -> Tuple[str, str]:
-    """Build exact SFT-aligned `(context_plus_prefix, target_text)` with items in timestamp order.
+) -> Tuple[str, List[Tuple[str, bool]]]:
+    """Build `(header_text, body_spans)` in the layout SFT trains on.
 
-    Items ALWAYS go in ascending timestamp order (never selection order!) so the frozen SFT
-    forecaster sees the exact format it was trained on.
+    Items ALWAYS go in ascending timestamp order (never selection order!). `body_spans` is
+    `[(prefix, False), (target span, is_scored), ...]`, a verbatim slice of the SFT transcript.
+    As in an SFT continuation window, a prefix that starts mid-turn has no speaker tag.
+
+    Known remaining gap: `<PRIOR_SPEECH_EXCERPT>`, `<DCPD_OFFICIAL>` and `<NEWS_HEADLINE>` items
+    never appeared in SFT headers. Only SFT on such headers (`em_context_sft`) can close that.
     """
+    if "target_spans_json" not in state:
+        raise KeyError(
+            f"State {state.get('state_id')!r} was built before the SFT-aligned prompt. "
+            "Rebuild the RL states (`slf.rl.states` for v1, `slf.rl.candidates_v2` for v2)."
+        )
     ordered = sorted(
         selected_items,
         key=lambda it: (str(it.get("timestamp") or ""), str(it.get("item_id") or "")),
     )
-    meta_lines = [
-        "[EVENT_META]",
-        f"DATE: {state.get('speech_date', '')}",
-        f"TIMESTAMP_UTC: {state.get('speech_timestamp_utc', '')}",
-        f"GENRE: {state.get('genre', 'SPEECH')}",
-        f"LOCATION: {state.get('location') or 'Unknown'}",
-        f"TITLE: {state.get('title') or ''}",
-        "[/EVENT_META]",
-        "[RECENT_POSTS]",
-    ]
+    lines = [str(state["event_meta"]), "[RECENT_POSTS]"]
     if not ordered:
-        meta_lines.append("<NO_RECENT_POSTS>")
-    else:
-        for it in ordered:
-            src = str(it.get("source") or "SOCIAL").upper()
-            ts = str(it.get("timestamp") or "")
-            txt = str(it.get("text") or "").strip()
-            meta_lines.append(f"<{src}> [{ts}] {txt}")
-    meta_lines.append("[/RECENT_POSTS]")
+        lines.append("<NO_RECENT_POSTS>")
+    for it in ordered:
+        src, ts, txt = str(it.get("source") or "SOCIAL"), str(it.get("timestamp") or ""), str(it.get("text") or "")
+        if src in ("truth_social", "twitter"):
+            lines.append(format_post_line(src, ts, txt))
+        else:
+            lines.append(f"<{src.upper()}> [{ts}] {txt.strip()}")
+    lines.append("[/RECENT_POSTS]")
 
-    header = "\n".join(meta_lines)
-    prefix = str(state.get("prefix_text") or "").strip()
-    target = str(state.get("target_text") or "").strip()
-    # Exact space separator between prefix and target word boundary
-    prompt_before_target = f"{header}\n\n[TRUMP]: {prefix} " if prefix else f"{header}\n\n[TRUMP]: "
-    return prompt_before_target, target
+    spans: List[Tuple[str, bool]] = [(str(state.get("prompt_prefix") or ""), False)]
+    spans.extend((str(t), bool(scored)) for t, scored in json.loads(state["target_spans_json"]))
+    return "\n".join(lines) + "\n\n", spans
+
+
+def encode_rl_query(
+    tokenizer: Any,
+    header_text: str,
+    body_spans: Sequence[Tuple[str, bool]],
+    max_seq_len: int,
+) -> Tuple[List[int], List[int], int]:
+    """Tokenize like `prepare_speech_chunks` -> `(input_ids, scored_positions, scored_utf8_bytes)`.
+
+    Header and body are encoded separately and the body in one pass, so no artificial space token
+    sits before the target. Over-long queries lose the OLDEST prefix tokens, never header or target.
+    """
+    header_ids = [int(t) for t in tokenizer.encode(header_text, add_special_tokens=False)]
+    body_ids, labels, scored_bytes = tokenize_spans_with_exact_mask(tokenizer, body_spans)
+    scored = [i for i, lbl in enumerate(labels) if lbl != IGNORE_INDEX]
+    if not scored:
+        raise ValueError("RL query has no scored target tokens")
+    drop = max(0, len(header_ids) + len(body_ids) - max_seq_len)
+    if drop > scored[0]:
+        raise ValueError(f"header + target exceed max_seq_len={max_seq_len}; raise it or select fewer items")
+    offset = len(header_ids) - drop
+    return header_ids + body_ids[drop:], [offset + i for i in scored], scored_bytes
 
 
 def canonical_subset_key(item_ids: Sequence[str]) -> str:
     return "|".join(sorted(str(x) for x in item_ids))
+
+
+def prompt_cache_key(
+    item_ids: Sequence[str], header_text: str, body_spans: Sequence[Tuple[str, bool]]
+) -> str:
+    """Subset key plus a hash of the exact text, so rebuilt states or pools never hit stale scores."""
+    digest = hashlib.sha256(json.dumps([header_text, list(body_spans)]).encode("utf-8")).hexdigest()[:16]
+    return f"{canonical_subset_key(item_ids)}#{digest}"
 
 
 class RewardCache:
@@ -224,32 +256,22 @@ class FrozenForecasterRewardService:
         F = torch.nn.functional
 
         results: List[Optional[float]] = [None] * len(queries)
-        uncached: List[Tuple[int, str, str, List[int], int, int]] = []
+        uncached: List[Tuple[int, str, str, List[int], List[int], int]] = []
 
         for idx, (state, items) in enumerate(queries):
             sid = str(state["state_id"])
-            skey = canonical_subset_key([str(it["item_id"]) for it in items])
+            header_text, body_spans = format_sft_aligned_rl_prompt(state, items)
+            skey = prompt_cache_key([str(it["item_id"]) for it in items], header_text, body_spans)
             hit = self.cache.get(self.model_tag, sid, skey)
             if hit is not None:
                 results[idx] = hit
                 self.total_cache_hits += 1
                 continue
 
-            pref_str, targ_str = format_sft_aligned_rl_prompt(state, items)
-            pref_ids = self.tokenizer.encode(pref_str, add_special_tokens=False)
-            targ_ids = self.tokenizer.encode(targ_str, add_special_tokens=False)
-            if not targ_ids:
-                results[idx] = 0.0
-                continue
-            # Truncate prefix from the middle/left ONLY if exceeding max_seq_len, keeping header + tail
-            max_pref = self.max_seq_len - len(targ_ids)
-            if len(pref_ids) > max_pref:
-                keep_hdr = min(len(pref_ids) // 2, 1600)
-                keep_tail = max(16, max_pref - keep_hdr)
-                pref_ids = pref_ids[:keep_hdr] + pref_ids[-keep_tail:]
-            full_ids = pref_ids + targ_ids
-            targ_bytes = max(1, len(targ_str.encode("utf-8")))
-            uncached.append((idx, sid, skey, full_ids, len(pref_ids), targ_bytes))
+            full_ids, scored_pos, targ_bytes = encode_rl_query(
+                self.tokenizer, header_text, body_spans, self.max_seq_len
+            )
+            uncached.append((idx, sid, skey, full_ids, scored_pos, targ_bytes))
 
         # Sort uncached by sequence length to minimize padding inside micro-batches!
         uncached.sort(key=lambda x: len(x[3]))
@@ -272,11 +294,11 @@ class FrozenForecasterRewardService:
                     out = self.backbone(input_ids=inp, attention_mask=attn, use_cache=False)
                     hidden = out[0] if isinstance(out, tuple) else out.last_hidden_state
                     del out
-                    for b_i, (orig_idx, sid, skey, fids, pref_len, targ_bytes) in enumerate(chunk):
-                        L = len(fids)
-                        # Causal shift: position j predicts fids[j+1]; target tokens live at [pref_len .. L-1]
-                        h_slice = hidden[b_i, max(0, pref_len - 1) : L - 1, :]
-                        y_slice = inp[b_i, max(1, pref_len) : L]
+                    for b_i, (orig_idx, sid, skey, _fids, scored_pos, targ_bytes) in enumerate(chunk):
+                        # Causal shift: position j-1 predicts token j
+                        pos_t = torch.tensor(scored_pos, dtype=torch.long, device=self.device)
+                        h_slice = hidden[b_i, pos_t - 1, :]
+                        y_slice = inp[b_i, pos_t]
                         logits = self.lm_head(h_slice).float()
                         nll_sum = float(F.cross_entropy(logits, y_slice, reduction="sum").item())
                         bpb_val = nll_sum / (targ_bytes * math.log(2.0))
@@ -286,10 +308,10 @@ class FrozenForecasterRewardService:
                     del hidden
                 else:
                     logits_all = self.model(input_ids=inp, attention_mask=attn, use_cache=False).logits
-                    for b_i, (orig_idx, sid, skey, fids, pref_len, targ_bytes) in enumerate(chunk):
-                        L = len(fids)
-                        l_slice = logits_all[b_i, max(0, pref_len - 1) : L - 1, :].float()
-                        y_slice = inp[b_i, max(1, pref_len) : L]
+                    for b_i, (orig_idx, sid, skey, _fids, scored_pos, targ_bytes) in enumerate(chunk):
+                        pos_t = torch.tensor(scored_pos, dtype=torch.long, device=self.device)
+                        l_slice = logits_all[b_i, pos_t - 1, :].float()
+                        y_slice = inp[b_i, pos_t]
                         nll_sum = float(F.cross_entropy(l_slice, y_slice, reduction="sum").item())
                         bpb_val = nll_sum / (targ_bytes * math.log(2.0))
                         results[orig_idx] = bpb_val
