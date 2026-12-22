@@ -55,20 +55,21 @@ def test_prompt_always_sorts_items_in_timestamp_order():
         "genre": "RALLY",
         "location": "Michigan",
         "title": "Test Rally",
-        "prefix_text": "Hello Michigan",
-        "target_text": "we love our auto workers",
+        "event_meta": "[EVENT_META]\nDATE: 2025-05-03\n[/EVENT_META]",
+        "prompt_prefix": "[TRUMP]: Hello Michigan",
+        "target_spans_json": '[[" we love our auto workers", true]]',
     }
     # Pass out-of-order selection
     items = [
         {"item_id": "b", "source": "truth_social", "timestamp": "2025-05-02T12:00:00Z", "text": "Second post"},
         {"item_id": "a", "source": "truth_social", "timestamp": "2025-05-01T08:00:00Z", "text": "First post"},
     ]
-    pref, targ = format_sft_aligned_rl_prompt(state, items)
-    assert pref.index("First post") < pref.index("Second post")
-    assert targ == "we love our auto workers"
+    header, spans = format_sft_aligned_rl_prompt(state, items)
+    assert header.index("First post") < header.index("Second post")
+    assert spans == [("[TRUMP]: Hello Michigan", False), (" we love our auto workers", True)]
 
-    pref_empty, _ = format_sft_aligned_rl_prompt(state, [])
-    assert "<NO_RECENT_POSTS>" in pref_empty
+    header_empty, _ = format_sft_aligned_rl_prompt(state, [])
+    assert "<NO_RECENT_POSTS>" in header_empty
 
 
 def test_grpo_advantages_and_decision_gate_and_cache(tmp_path: Path):

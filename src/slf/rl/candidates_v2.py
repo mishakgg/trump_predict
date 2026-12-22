@@ -15,9 +15,9 @@ Key upgrades over v1 (`candidates.py` + `states.py`):
      speeches (`RALLY` + GovInfo DCPD `REMARKS` + `GAGGLE` + `PRESS_CONF`/`INTERVIEW`), closing
      the 96% val/prospective genre mismatch while staying 100% disjoint from `rl_val_historical`,
      `sft_val_v2`, and `eval_prospective_v2`.
-  3. **100% Apples-to-Apples Eval Splits**: reuses the EXACT `rl_val_historical`, `rl_val_chrono`,
-     and `rl_prospective_locked` states from v1 (`F:\\slf_cache\\rl_pilot\\states\\`) so every v2
-     metric compares directly on the exact same 80 val and 80 locked prospective states!
+  3. **Same eval speeches as v1**: reuses the v1 `rl_val_historical`, `rl_val_chrono` and
+     `rl_prospective_locked` speeches (`F:\\slf_cache\\rl_pilot\\states\\`). Their states are re-cut
+     with the SFT-aligned prompt, so scores are NOT comparable with results from older states.
 """
 
 from __future__ import annotations
@@ -435,14 +435,17 @@ def build_rl_v2_dataset(
         if str(rec.get("genre", "")).upper() != "TWITTER_DAILY":
             all_by_id[str(rec["doc_id"])] = rec
 
-    # Preserve EXACT v1 eval & prospective states for 100% apples-to-apples comparison!
+    # Keep the v1 eval & prospective SPEECHES, but re-cut their states with the current prompt format
     preserved_eval_doc_ids: Set[str] = set()
-    preserved_dfs: Dict[str, pd.DataFrame] = {}
+    preserved_ids: Dict[str, List[str]] = {}
     for sp in ("rl_val_historical", "rl_val_chrono", "rl_prospective_locked"):
         v1_pq = v1_rl_dir / "states" / f"{sp}.parquet"
         df = pd.read_parquet(v1_pq)
-        preserved_dfs[sp] = df
-        preserved_eval_doc_ids.update(df["doc_id"].astype(str).unique().tolist())
+        preserved_ids[sp] = df["doc_id"].astype(str).unique().tolist()
+        preserved_eval_doc_ids.update(preserved_ids[sp])
+    lost = preserved_eval_doc_ids - set(all_by_id)
+    if lost:
+        raise ValueError(f"{len(lost)} v1 eval speeches are missing from the corpus, e.g. {sorted(lost)[:3]}")
 
     # Build expanded multi-genre rl_train strictly disjoint from all eval/prospective doc_ids!
     rng = random.Random(seed)
@@ -540,8 +543,10 @@ def build_rl_v2_dataset(
         "file_mb": round(train_pq.stat().st_size / 1e6, 2),
     }
 
-    for sp_name, df in preserved_dfs.items():
-        df2 = df.copy()
+    for sp_name, doc_ids in preserved_ids.items():
+        df2 = pd.DataFrame(
+            [st for did in doc_ids for st in cut_speech_into_states(all_by_id[did], split_name=sp_name)]
+        )
         df2["pool_size"] = [len(pools_by_speech[str(d)]["candidates"]) for d in df2["doc_id"]]
         out_pq = states_dir / f"{sp_name}.parquet"
         df2.to_parquet(out_pq, index=False, compression="zstd", compression_level=9)
