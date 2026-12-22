@@ -1,0 +1,99 @@
+# Code review findings (2026-12-23)
+
+Review of commit `daac907`. Written so that whoever picks this up next, human or agent, can see what
+was found, how sure we are, what is fixed and what is still open.
+
+**How it was checked:** every source module read (constant word lists and notebook boilerplate skimmed); key claims re-run on CPU with this repo's own functions
+or a tiny random model; reported numbers re-read from `results/`. **Not checked:** anything that needs
+a GPU or the corpus files, which are not in the repo. That includes how Liger and bitsandbytes behave
+during training, and real token counts.
+
+Confidence: **Ran** = reproduced by running code or read from a results file. **Read** = follows from
+the code, effect size not measured. **Estimate** = calculated, not measured.
+
+## Fixed
+
+| ID | Problem | Where | Confidence | Fix |
+|---|---|---|---|---|
+| F1 | Arm C2 crashed on its first real update: tokens generated under `inference_mode` were reused in backprop. C2 is on by default, so TTT, EM and ensembling never ran. | `rl/arm_c_keywords.py` | Ran (tiny model) | PR #1 |
+| F2 | C2 trained the **base** model: activating `kw_grpo` alone switches the SFT adapter off. | `rl/arm_c_keywords.py` | Ran (tiny model) | same |
+| F3 | The EM stage passed `--model 9b_base`; the parser only accepts `9b-base`. | `rl/run_post_stage4.py` | Ran | same |
+| F4 | The verdict is written as `best_run` but was read as `best_run_name`, so `V2_hybrid_4r4rl` was always used. | `rl/run_post_stage4.py` | Ran | same |
+| F5 | Only 12 of 40 chronological val states had a dynamic pool; the rest were dropped silently. | `rl/dynamic_retrieval.py` | Ran | same |
+| F6 | TTT and ensemble scoring cut the prompt after appending `[TRUMP]: `, so long headers lost the tag. | `eval/causal_ttt.py`, `eval/screen_and_ensemble.py` | Read | PR #2 |
+| F7 | Headers over the cap lost their **newest** posts and closing tag, because posts are stored oldest first. | `training/sft_lora.py` | Ran | same |
+| O2 | Late US speeches get the next UTC date, so same-evening news, documents and speeches counted as "prior day" and passed the audit. | `rl/candidates*.py`, `rl/dynamic_retrieval.py` | Ran | PR #4 |
+| O3 | The RL prompt differed from SFT: other speakers removed, line breaks flattened, an extra space token before the target. | `rl/states.py`, `rl/reward.py` | Ran | PR #4 |
+
+**F7 reach (Estimate):** from file sizes, Truth Social-era headers average about 2,000 tokens against
+the 1,536 cap, so this probably affected many training headers in the 9B run. The reported 107-doc val
+BPB (0.71511) used the old truncation, so it is not strictly comparable with val BPB from fixed code.
+The 40-doc protocol does not truncate headers and is unaffected.
+
+## Open: affects conclusions
+
+| ID | Problem | Where | Confidence | Suggested fix |
+|---|---|---|---|---|
+| O1 | `rl_val_historical` comes from `sft_train_v2`, so the 9B was trained on those speeches. This covers all three era buckets in the gate. `rl_train` rewards have the same problem. | `rl/states.py` | Read | Hold them out of SFT, or gate only on speeches after 2025-10-31 |
+| O3b | News, White House and prior-speech source tags never appeared in SFT headers. This is what remains of O3 after PR #4. | `rl/reward.py` | Read | Train on such headers (EM stage) before relying on those sources |
+| O4 | No baseline uses the real SFT header size (up to 20 posts); only k=4 and k=8. | `rl/eval.py` | Read | Add `most_recent_k20` |
+| O5 | The singleton kill test is close to automatic: the most recent post is in the pool, so best minus recent is never negative. | `rl/reward.py` | Read | Choose the item on half of the target and score it on the other half |
+| O6 | The scorer shows the header only in the first 8K window; training repeats it in every window. Probably understates the header gain (~0.003 BPB). | `eval/replay.py`, `eval/eval_slice_head_to_head.py` | Read | Repeat the capped header per window, then re-score every model |
+| O7 | Next-word probes are lowercased with punctuation removed, unlike SFT data. | `baselines/frontier.py` | Ran | Cut the prefix from the raw text |
+| O8 | Local models are scored on the first token of a word; API models on whole words. | `eval/eval_slice_head_to_head.py` | Read | Decode whole words for local models |
+| O9 | Keyword tasks are sampled about 50/50, so Brier and ECE do not reflect real mention rates. They also use v1 headers and a 1,200-character prefix. | `data/keyword_tasks.py` | Ran | Also report a naturally distributed set built from v2 |
+| O10 | `TITLE:` is in every header, and archive titles can describe what was said. | `data/build_corpus.py` | Read | Ablate titles or replace them with pre-event information |
+| O11 | Notebook 03's five-arm table puts Arm 4b **val** scores beside other arms' **test** scores. | `notebooks/03_rl_context_and_brier.ipynb` | Read | Score every arm on one split |
+
+## Open: training and RL quality
+
+| ID | Problem | Where | Confidence | Suggested fix |
+|---|---|---|---|---|
+| O12 | Recency weighting was chosen before the gradient-accumulation fix, on one seed, with a 0.0014 BPB gap. | step 3 pilots | Ran | Rerun on/off with fixed code |
+| O13 | The policy query (up to 384 words) plus item can exceed 512 tokens; truncation cuts the end, which is the latest speech. | `rl/policy.py`, `rl/policy_v2.py` | Read | Truncate the query from the left |
+| O14 | Subsets are sampled under one dropout mask and scored under another. | `rl/train_grpo.py`, `rl/train_grpo_v2.py` | Read | Turn dropout off for both |
+| O15 | Hybrid warm-start uses gains over an empty context, not over the anchored posts. | `rl/train_grpo_v2.py` | Read | Recompute gains with the anchor included |
+| O16 | Val picks the checkpoint and is then reported, on about 80 states. | `rl/train_grpo*.py` | Read | Separate selection and reporting sets |
+| O17 | C2's log-prob average includes padding after EOS, its "KL" is a squared log-prob difference, and C1 and C2 are gated on different test subsets (1,200 vs 300). | `rl/arm_c_keywords.py` | Read | Mask after EOS; use one shared test set |
+| O18 | Arm C "historical rates" come from the balanced task sample, not real mention rates. | `rl/arm_c_keywords.py` | Ran | Count mentions over full speeches |
+| O19 | `engagement_z` uses final like counts, which were not known at speech time. | `data/fetch_news_and_dcpd_context.py` | Read | Drop the feature or describe it as non-causal |
+| O20 | Undated speeches are stored as `T00:00:00Z`, so the notebook 02 retriever can return one from later the same day. | `baselines/retrieval.py` | Ran | Use `has_exact_time` |
+| O21 | Quote tweets (`"@user: ...`) are not filtered, so other people's words are trained as Trump's. | `data/clean_dedup.py` | Ran (prevalence unknown) | Filter or mask the quoted part |
+| O22 | News conferences without an opening speaker label start as `TRUMP`. | `data/build_v2_corpus.py` | Ran (few docs) | Default to `OTHER`, as for interviews |
+| O23 | On resume, history and elapsed time restart and RNG state is not restored. The reported runs were not resumed. | `training/sft_lora.py` | Read | Restore all three |
+
+## Claims to soften in the README and progress log
+
+All figures are from `results/`.
+
+- **Keyword forecasting:** a recency-weighted frequency baseline scores Brier **0.2243** on the same 400
+  tasks, ahead of the 9B SFT stacker (0.2294) and the 9B base stacker (0.2318). No CI was computed.
+- **"Beats GPT-5.4" next-word:** 14 vs 13 correct out of 24, and the untrained 9B base gets the same
+  58.3% / 79.2%, so this does not show an SFT effect.
+- **Arm A v1:** it failed its own gate, and the verdict file says to stop RL. On prospective data,
+  embedding k=8 matches or beats the best RL policy for the 9B (0.74174 vs 0.74186) and v1 4B (0.76272
+  vs 0.76296). On 9B val, random k=8 (0.75234) beats most-recent k=8 (0.75293).
+- **"+38% oracle ceiling":** the v1 oracle was ranked by the 4B and the v2 oracle by the 9B.
+- **"Locked" prospective set:** it has been evaluated repeatedly. Treat it as a dev set.
+- **"Confirmed zero contamination":** based on 3 documents per bucket.
+- **Small samples:** val rallies are 4 speeches; the 2016-2019 RL gain uses 15 states from 10 speeches.
+- **9B vs v1 4B is not a size comparison:** data, starting checkpoint and precision all differ.
+- **`models/README.md`** lists v1 4B as 4-bit; its `run_config.json` says bf16.
+
+## Checked and found fine
+
+Loss masking, overlap masking, token-weighted gradient accumulation, the chronological split, header
+post causality (posts are strictly before 00:00 UTC), the Plackett-Luce log-probability, the
+speech-level bootstrap, and the Brier/ECE/BPB metric code.
+
+The test suite passes, but the 7 leakage tests skip without the corpus, and they only cover v1 files.
+
+## Suggested order
+
+1. Merge PR #1, PR #2 and PR #4, then update the copy of the code on Drive (Colab runs that one).
+2. Move the old `data/rl_v2` folder aside and rebuild it. Old RL scores, singleton gains and policies
+   are not comparable with, or valid for, the new states.
+3. Rerun RL baselines only, adding k=20 (O4). Continue RL only if it can clearly beat embedding
+   retrieval. Read the historical buckets with care until O1 is fixed.
+4. Fix O6 and re-score the existing models. No retraining is needed.
+5. Rerun the 20% 4B pilot with fixed headers, recency on and off (O12), before another 9B run.
