@@ -1,0 +1,447 @@
+{
+  "n_states": 80,
+  "n_speeches": 35,
+  "no_posts": {
+    "method": "no_posts",
+    "mean_bpb": 0.766209,
+    "gain_over_empty": {
+      "mean": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.0,
+      "n_speeches": 35,
+      "n_states": 80
+    },
+    "mean_selected_items": 0.0,
+    "mean_selected_tokens": 0.0,
+    "mean_age_days": null,
+    "median_age_days": null,
+    "source_mix": {},
+    "mean_selection_latency_ms": 0.0
+  },
+  "by_k": {
+    "4": {
+      "most_recent": {
+        "method": "most_recent_k4",
+        "mean_bpb": 0.765552,
+        "gain_over_empty": {
+          "mean": 0.000657,
+          "ci_lo": 0.000115,
+          "ci_hi": 0.001399,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "mean_selected_items": 4.0,
+        "mean_selected_tokens": 319.8,
+        "mean_age_days": 1.07,
+        "median_age_days": 1.0,
+        "source_mix": {
+          "truth_social": 320
+        },
+        "mean_selection_latency_ms": 0.0,
+        "gain_over_recent": {
+          "mean": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "gain_over_recent_by_year_bucket": {
+          "2026_prospective": {
+            "mean": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "n_speeches": 35,
+            "n_states": 80
+          }
+        },
+        "decision_gate": {
+          "passes_gate": false,
+          "passes_magnitude_and_ci": false,
+          "passes_year_buckets": false,
+          "mean_gain_over_recent_bpb": 0.0,
+          "ci_lo_bpb": 0.0,
+          "ci_hi_bpb": 0.0,
+          "positive_year_buckets": [],
+          "positive_year_bucket_count": 0
+        }
+      },
+      "random": {
+        "method": "random_k4",
+        "mean_bpb": 0.765117,
+        "gain_over_empty": {
+          "mean": 0.001092,
+          "ci_lo": 0.000147,
+          "ci_hi": 0.002265,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "mean_selected_items": 4.0,
+        "mean_selected_tokens": 363.4,
+        "mean_age_days": 24.87,
+        "median_age_days": 2.0,
+        "source_mix": {
+          "truth_social": 271,
+          "prior_speech_excerpt": 49
+        },
+        "mean_selection_latency_ms": 0.0,
+        "gain_over_recent": {
+          "mean": 0.000435,
+          "ci_lo": -0.000618,
+          "ci_hi": 0.001632,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "gain_over_recent_by_year_bucket": {
+          "2026_prospective": {
+            "mean": 0.000435,
+            "ci_lo": -0.000618,
+            "ci_hi": 0.001632,
+            "n_speeches": 35,
+            "n_states": 80
+          }
+        },
+        "decision_gate": {
+          "passes_gate": false,
+          "passes_magnitude_and_ci": false,
+          "passes_year_buckets": false,
+          "mean_gain_over_recent_bpb": 0.000435,
+          "ci_lo_bpb": -0.000618,
+          "ci_hi_bpb": 0.001632,
+          "positive_year_buckets": [],
+          "positive_year_bucket_count": 0
+        }
+      },
+      "embedding_topk": {
+        "method": "embedding_topk_k4",
+        "mean_bpb": 0.763699,
+        "gain_over_empty": {
+          "mean": 0.00251,
+          "ci_lo": 0.001468,
+          "ci_hi": 0.003765,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "mean_selected_items": 4.0,
+        "mean_selected_tokens": 511.6,
+        "mean_age_days": 93.58,
+        "median_age_days": 3.0,
+        "source_mix": {
+          "truth_social": 175,
+          "prior_speech_excerpt": 145
+        },
+        "mean_selection_latency_ms": 30.47,
+        "gain_over_recent": {
+          "mean": 0.001853,
+          "ci_lo": 0.000592,
+          "ci_hi": 0.00321,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "gain_over_recent_by_year_bucket": {
+          "2026_prospective": {
+            "mean": 0.001853,
+            "ci_lo": 0.000592,
+            "ci_hi": 0.00321,
+            "n_speeches": 35,
+            "n_states": 80
+          }
+        },
+        "decision_gate": {
+          "passes_gate": false,
+          "passes_magnitude_and_ci": false,
+          "passes_year_buckets": false,
+          "mean_gain_over_recent_bpb": 0.001853,
+          "ci_lo_bpb": 0.000592,
+          "ci_hi_bpb": 0.00321,
+          "positive_year_buckets": [],
+          "positive_year_bucket_count": 0
+        }
+      }
+    },
+    "8": {
+      "most_recent": {
+        "method": "most_recent_k8",
+        "mean_bpb": 0.765229,
+        "gain_over_empty": {
+          "mean": 0.000981,
+          "ci_lo": 0.000274,
+          "ci_hi": 0.001895,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "mean_selected_items": 8.0,
+        "mean_selected_tokens": 618.4,
+        "mean_age_days": 1.15,
+        "median_age_days": 1.0,
+        "source_mix": {
+          "truth_social": 640
+        },
+        "mean_selection_latency_ms": 0.0,
+        "gain_over_recent": {
+          "mean": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "gain_over_recent_by_year_bucket": {
+          "2026_prospective": {
+            "mean": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "n_speeches": 35,
+            "n_states": 80
+          }
+        },
+        "decision_gate": {
+          "passes_gate": false,
+          "passes_magnitude_and_ci": false,
+          "passes_year_buckets": false,
+          "mean_gain_over_recent_bpb": 0.0,
+          "ci_lo_bpb": 0.0,
+          "ci_hi_bpb": 0.0,
+          "positive_year_buckets": [],
+          "positive_year_bucket_count": 0
+        }
+      },
+      "random": {
+        "method": "random_k8",
+        "mean_bpb": 0.765155,
+        "gain_over_empty": {
+          "mean": 0.001054,
+          "ci_lo": 0.000131,
+          "ci_hi": 0.002245,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "mean_selected_items": 8.0,
+        "mean_selected_tokens": 726.6,
+        "mean_age_days": 25.6,
+        "median_age_days": 2.0,
+        "source_mix": {
+          "truth_social": 526,
+          "prior_speech_excerpt": 114
+        },
+        "mean_selection_latency_ms": 0.0,
+        "gain_over_recent": {
+          "mean": 7.4e-05,
+          "ci_lo": -0.000606,
+          "ci_hi": 0.00076,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "gain_over_recent_by_year_bucket": {
+          "2026_prospective": {
+            "mean": 7.4e-05,
+            "ci_lo": -0.000606,
+            "ci_hi": 0.00076,
+            "n_speeches": 35,
+            "n_states": 80
+          }
+        },
+        "decision_gate": {
+          "passes_gate": false,
+          "passes_magnitude_and_ci": false,
+          "passes_year_buckets": false,
+          "mean_gain_over_recent_bpb": 7.4e-05,
+          "ci_lo_bpb": -0.000606,
+          "ci_hi_bpb": 0.00076,
+          "positive_year_buckets": [],
+          "positive_year_bucket_count": 0
+        }
+      },
+      "embedding_topk": {
+        "method": "embedding_topk_k8",
+        "mean_bpb": 0.762723,
+        "gain_over_empty": {
+          "mean": 0.003486,
+          "ci_lo": 0.002132,
+          "ci_hi": 0.005023,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "mean_selected_items": 8.0,
+        "mean_selected_tokens": 971.5,
+        "mean_age_days": 61.59,
+        "median_age_days": 2.0,
+        "source_mix": {
+          "truth_social": 410,
+          "prior_speech_excerpt": 230
+        },
+        "mean_selection_latency_ms": 14.73,
+        "gain_over_recent": {
+          "mean": 0.002506,
+          "ci_lo": 0.001263,
+          "ci_hi": 0.00398,
+          "n_speeches": 35,
+          "n_states": 80
+        },
+        "gain_over_recent_by_year_bucket": {
+          "2026_prospective": {
+            "mean": 0.002506,
+            "ci_lo": 0.001263,
+            "ci_hi": 0.00398,
+            "n_speeches": 35,
+            "n_states": 80
+          }
+        },
+        "decision_gate": {
+          "passes_gate": false,
+          "passes_magnitude_and_ci": false,
+          "passes_year_buckets": false,
+          "mean_gain_over_recent_bpb": 0.002506,
+          "ci_lo_bpb": 0.001263,
+          "ci_hi_bpb": 0.00398,
+          "positive_year_buckets": [],
+          "positive_year_bucket_count": 0
+        }
+      }
+    }
+  },
+  "policies": {
+    "A1_k4": {
+      "method": "A1_k4",
+      "mean_bpb": 0.763499,
+      "gain_over_empty": {
+        "mean": 0.00271,
+        "ci_lo": 0.001442,
+        "ci_hi": 0.004322,
+        "n_speeches": 35,
+        "n_states": 80
+      },
+      "mean_selected_items": 4.0,
+      "mean_selected_tokens": 535.2,
+      "mean_age_days": 79.4,
+      "median_age_days": 3.0,
+      "source_mix": {
+        "truth_social": 179,
+        "prior_speech_excerpt": 141
+      },
+      "mean_selection_latency_ms": 138.13,
+      "gain_over_recent": {
+        "mean": 0.002053,
+        "ci_lo": 0.000841,
+        "ci_hi": 0.00359,
+        "n_speeches": 35,
+        "n_states": 80
+      },
+      "gain_over_recent_by_year_bucket": {
+        "2026_prospective": {
+          "mean": 0.002053,
+          "ci_lo": 0.000841,
+          "ci_hi": 0.00359,
+          "n_speeches": 35,
+          "n_states": 80
+        }
+      },
+      "decision_gate": {
+        "passes_gate": false,
+        "passes_magnitude_and_ci": false,
+        "passes_year_buckets": false,
+        "mean_gain_over_recent_bpb": 0.002053,
+        "ci_lo_bpb": 0.000841,
+        "ci_hi_bpb": 0.00359,
+        "positive_year_buckets": [],
+        "positive_year_bucket_count": 0
+      }
+    },
+    "A2_k8": {
+      "method": "A2_k8",
+      "mean_bpb": 0.762957,
+      "gain_over_empty": {
+        "mean": 0.003252,
+        "ci_lo": 0.001687,
+        "ci_hi": 0.005122,
+        "n_speeches": 35,
+        "n_states": 80
+      },
+      "mean_selected_items": 8.0,
+      "mean_selected_tokens": 1056.7,
+      "mean_age_days": 58.07,
+      "median_age_days": 2.0,
+      "source_mix": {
+        "truth_social": 334,
+        "prior_speech_excerpt": 306
+      },
+      "mean_selection_latency_ms": 138.09,
+      "gain_over_recent": {
+        "mean": 0.002272,
+        "ci_lo": 0.000888,
+        "ci_hi": 0.003946,
+        "n_speeches": 35,
+        "n_states": 80
+      },
+      "gain_over_recent_by_year_bucket": {
+        "2026_prospective": {
+          "mean": 0.002272,
+          "ci_lo": 0.000888,
+          "ci_hi": 0.003946,
+          "n_speeches": 35,
+          "n_states": 80
+        }
+      },
+      "decision_gate": {
+        "passes_gate": false,
+        "passes_magnitude_and_ci": false,
+        "passes_year_buckets": false,
+        "mean_gain_over_recent_bpb": 0.002272,
+        "ci_lo_bpb": 0.000888,
+        "ci_hi_bpb": 0.003946,
+        "positive_year_buckets": [],
+        "positive_year_bucket_count": 0
+      }
+    },
+    "A3_warmstart_k8": {
+      "method": "A3_warmstart_k8",
+      "mean_bpb": 0.764133,
+      "gain_over_empty": {
+        "mean": 0.002077,
+        "ci_lo": 0.000735,
+        "ci_hi": 0.003739,
+        "n_speeches": 35,
+        "n_states": 80
+      },
+      "mean_selected_items": 8.0,
+      "mean_selected_tokens": 910.1,
+      "mean_age_days": 24.65,
+      "median_age_days": 2.0,
+      "source_mix": {
+        "truth_social": 521,
+        "prior_speech_excerpt": 119
+      },
+      "mean_selection_latency_ms": 137.9,
+      "gain_over_recent": {
+        "mean": 0.001096,
+        "ci_lo": -0.000412,
+        "ci_hi": 0.002676,
+        "n_speeches": 35,
+        "n_states": 80
+      },
+      "gain_over_recent_by_year_bucket": {
+        "2026_prospective": {
+          "mean": 0.001096,
+          "ci_lo": -0.000412,
+          "ci_hi": 0.002676,
+          "n_speeches": 35,
+          "n_states": 80
+        }
+      },
+      "decision_gate": {
+        "passes_gate": false,
+        "passes_magnitude_and_ci": false,
+        "passes_year_buckets": false,
+        "mean_gain_over_recent_bpb": 0.001096,
+        "ci_lo_bpb": -0.000412,
+        "ci_hi_bpb": 0.002676,
+        "positive_year_buckets": [],
+        "positive_year_bucket_count": 0
+      }
+    }
+  },
+  "model_tag": "v1_4b",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "adapter_path": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/sft_qwen35_4b/final_adapter",
+  "splits": [
+    "rl_prospective_locked"
+  ]
+}

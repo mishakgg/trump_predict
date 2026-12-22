@@ -1,0 +1,41 @@
+{
+  "best_run_a1_a3": "A3_warmstart_k8",
+  "arm_a_passes_gate": false,
+  "gate_details": {
+    "passes_gate": false,
+    "passes_magnitude_and_ci": false,
+    "passes_year_buckets": false,
+    "mean_gain_over_recent_bpb": 9.3e-05,
+    "ci_lo_bpb": -0.005048,
+    "ci_hi_bpb": 0.003496,
+    "positive_year_buckets": [
+      "2016-2019"
+    ],
+    "positive_year_bucket_count": 1
+  },
+  "runs_val_summary": {
+    "A1_k4": {
+      "k": 4,
+      "best_val_gain_over_recent_bpb": -2.5e-05,
+      "best_states_seen": 640,
+      "passes_gate": false,
+      "best_policy_dir": "/content/drive/MyDrive/speaker-language-forecasting/data/rl_pilot/runs/A1_k4/best_policy"
+    },
+    "A2_k8": {
+      "k": 8,
+      "best_val_gain_over_recent_bpb": 2.4e-05,
+      "best_states_seen": 640,
+      "passes_gate": false,
+      "best_policy_dir": "/content/drive/MyDrive/speaker-language-forecasting/data/rl_pilot/runs/A2_k8/best_policy"
+    },
+    "A3_warmstart_k8": {
+      "k": 8,
+      "best_val_gain_over_recent_bpb": 9.3e-05,
+      "best_states_seen": 1280,
+      "passes_gate": false,
+      "best_policy_dir": "/content/drive/MyDrive/speaker-language-forecasting/data/rl_pilot/runs/A3_warmstart_k8/best_policy"
+    }
+  },
+  "arm_b_recommendation": "NO_GO (Arm A failed \u00a74.6 gate)",
+  "arm_c_recommendation": "NO_GO (stop RL per \u00a74.6)"
+}

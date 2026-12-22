@@ -1,0 +1,18 @@
+{
+  "leakage_violations": 0,
+  "audit_passed": true,
+  "total_speeches": 518,
+  "total_items": 22587,
+  "min_age_days_observed": 1,
+  "pool_size_min": 12,
+  "pool_size_median": 46,
+  "pool_size_mean": 43.6,
+  "pool_size_max": 46,
+  "source_counts": {
+    "prior_speech_excerpt": 5158,
+    "truth_social": 5160,
+    "news_headline": 3108,
+    "twitter": 7127,
+    "dcpd_official": 2034
+  }
+}

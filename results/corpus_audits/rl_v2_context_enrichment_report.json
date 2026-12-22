@@ -1,0 +1,63 @@
+{
+  "govinfo_dcpd_refresh": {
+    "existing_before": 5421,
+    "checked_missing": 104,
+    "new_trump_docs_added": 0,
+    "total_dcpd_docs": 5421
+  },
+  "dcpd_official_written": {
+    "path": "F:\\slf_cache\\v2_corpus\\dcpd_official_written.parquet",
+    "total_written_docs": 3011,
+    "by_year": {
+      "2017": 444,
+      "2018": 506,
+      "2019": 484,
+      "2020": 530,
+      "2021": 38,
+      "2025": 643,
+      "2026": 366
+    },
+    "top_doc_types": {
+      "proclamation": 755,
+      "executive_order": 495,
+      "message_on": 388,
+      "statement_on": 349,
+      "memorandum_on": 263,
+      "letter_to": 206,
+      "notice": 189,
+      "message_to": 115,
+      "joint_statement": 79,
+      "presidential_determination": 74,
+      "the_presidents_weekly_address": 49,
+      "official_written": 47
+    }
+  },
+  "daily_news_headlines": {
+    "status": "downloaded",
+    "path": "F:\\slf_cache\\v2_corpus\\daily_news_headlines.parquet",
+    "total_headlines": 25772,
+    "unique_days": 4375,
+    "min_date": "2015-01-01",
+    "max_date": "2026-12-23",
+    "by_year": {
+      "2015": 2166,
+      "2016": 2170,
+      "2017": 2137,
+      "2018": 2149,
+      "2019": 2100,
+      "2020": 2136,
+      "2021": 2131,
+      "2022": 2128,
+      "2023": 2162,
+      "2024": 2180,
+      "2025": 2176,
+      "2026": 2137
+    }
+  },
+  "social_enriched": {
+    "path": "F:\\slf_cache\\v2_corpus\\social_enriched.parquet",
+    "total_posts": 39723,
+    "matched_nonzero_engagement": 39688,
+    "match_rate_pct": 99.91
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "version": "rl_v2",
+  "seed": 42,
+  "pool_audit": {
+    "leakage_violations": 0,
+    "audit_passed": true,
+    "total_speeches": 518,
+    "total_items": 22587,
+    "min_age_days_observed": 1,
+    "pool_size_min": 12,
+    "pool_size_median": 46,
+    "pool_size_mean": 43.6,
+    "pool_size_max": 46,
+    "source_counts": {
+      "prior_speech_excerpt": 5158,
+      "truth_social": 5160,
+      "news_headline": 3108,
+      "twitter": 7127,
+      "dcpd_official": 2034
+    }
+  },
+  "splits": {
+    "rl_train": {
+      "n_speeches": 390,
+      "n_states": 2683,
+      "by_genre": {
+        "RALLY": 1800,
+        "REMARKS": 569,
+        "PRESS_CONF": 144,
+        "GAGGLE": 96,
+        "INTERVIEW": 41,
+        "SPEECH": 33
+      },
+      "by_year_bucket": {
+        "2016-2019": 1495,
+        "2023-2025": 762,
+        "2020-2022": 426
+      },
+      "file_mb": 5.65
+    },
+    "rl_val_historical": {
+      "n_speeches": 28,
+      "n_states": 268,
+      "by_genre": {
+        "RALLY": 268
+      },
+      "by_year_bucket": {
+        "2023-2025": 100,
+        "2016-2019": 88,
+        "2020-2022": 80
+      },
+      "file_mb": 0.61
+    },
+    "rl_val_chrono": {
+      "n_speeches": 50,
+      "n_states": 292,
+      "by_genre": {
+        "REMARKS": 240,
+        "GAGGLE": 32,
+        "PRESS_CONF": 14,
+        "RALLY": 6
+      },
+      "by_year_bucket": {
+        "2025-2026_val": 292
+      },
+      "file_mb": 0.66
+    },
+    "rl_prospective_locked": {
+      "n_speeches": 50,
+      "n_states": 282,
+      "by_genre": {
+        "REMARKS": 137,
+        "RALLY": 119,
+        "GAGGLE": 19,
+        "PRESS_CONF": 7
+      },
+      "by_year_bucket": {
+        "2026_prospective": 282
+      },
+      "file_mb": 0.63
+    }
+  }
+}

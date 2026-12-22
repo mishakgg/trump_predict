@@ -1,0 +1,19 @@
+{
+  "model_key": "9b-base",
+  "model_id": "Qwen/Qwen3.5-9B-Base",
+  "task": "speech_sft",
+  "precision": "4bit",
+  "global_steps": 454,
+  "elapsed_hours": 12.451,
+  "estimated_colab_cus": 33.99,
+  "peak_vram_gb": 17.03,
+  "best_val_loss": 2.06088,
+  "final_val": {
+    "val_loss": 2.06093,
+    "val_ppl": 7.8532,
+    "val_bpb": 0.71513,
+    "val_supervised_tokens": 606875,
+    "val_supervised_bytes": 2523211
+  },
+  "final_adapter_dir": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/v2_sft_qwen35_9b_base/final_adapter"
+}

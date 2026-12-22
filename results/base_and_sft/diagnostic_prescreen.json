@@ -1,0 +1,549 @@
+{
+  "num_speeches_selected": 20,
+  "selected_speech_genres": {
+    "RALLY": 4,
+    "NON_RALLY_SPOKEN": 16
+  },
+  "num_keyword_tasks_selected": 842,
+  "decision_table": "+------------+--------+------------+----------+----------+-------+-------+----------+-----------+----------+--------+-------+\n| Model      | Params | Uncond BPB | Cond BPB | Ctx \u0394BPB | Top-1 | Top-5 | KW Brier | KW PR-AUC | KW P@20% | Tok/s  | KW ms |\n+------------+--------+------------+----------+----------+-------+-------+----------+-----------+----------+--------+-------+\n| Qwen3.5-4B |   4.0B |     0.8411 |   0.8612 |  +0.0201 | 0.406 | 0.692 |   0.2376 |    0.6648 |   0.7321 | 2301.2 | 286.6 |\n| Qwen3.5-9B |   9.0B |     0.8041 |   0.8272 |  +0.0231 | 0.422 | 0.708 |   0.2429 |    0.6462 |   0.6726 | 1444.8 | 472.8 |\n+------------+--------+------------+----------+----------+-------+-------+----------+-----------+----------+--------+-------+",
+  "scale_decision": {
+    "evaluated_models": [
+      "4b",
+      "9b"
+    ],
+    "transitions": [
+      {
+        "from": "4b",
+        "to": "9b",
+        "style_uncond_bpb_reduction": 0.03701760289583722,
+        "substance_keyword_brier_reduction": -0.005315780176154944,
+        "substance_keyword_pr_auc_gain": -0.01861436005118766
+      }
+    ],
+    "recommendation": "Style scales (4b\u21929b BPB -0.0370) while zero-shot Substance is flat (Brier \u0394=-0.0053): consider a 10%-data mini-SFT check before finalizing 27B vs 9B+RL compute allocation."
+  },
+  "models": {
+    "4b": {
+      "summary": {
+        "model_key": "4b",
+        "hf_id": "Qwen/Qwen3.5-4B",
+        "params_b": 4.0,
+        "uncond_bpb": 0.841108233640837,
+        "uncond_perplexity": 11.273891462631443,
+        "uncond_next_word_top1": 0.40618971836419754,
+        "uncond_next_word_top5": 0.6915147569444444,
+        "cond_bpb": 0.8612324822283247,
+        "cond_perplexity": 11.946636083395079,
+        "cond_bpb_delta": 0.020124248587487736,
+        "cond_next_word_top1": 0.4028742283950617,
+        "cond_next_word_top5": 0.6843774112654321,
+        "keyword_brier": 0.23763183335777555,
+        "keyword_base_rate_brier": 0.29043136294980165,
+        "keyword_brier_lift_vs_base_rate": 0.052799529592026107,
+        "keyword_log_loss": 0.6674985170622176,
+        "keyword_ece": 0.08018556207139899,
+        "keyword_pr_auc": 0.6647758349996357,
+        "keyword_p20": 0.7321428571428571,
+        "speech_tokens_per_sec": 2301.246829322109,
+        "keyword_mean_latency_ms": 286.55401018171267
+      },
+      "unconditional_speech_eval": {
+        "model": "Qwen/Qwen3.5-4B",
+        "include_context": false,
+        "by_genre": {
+          "OVERALL": {
+            "n": 20,
+            "n_speeches": 20,
+            "n_scored_tokens": 117057,
+            "scored_utf8_bytes": 486387,
+            "token_log_loss": 2.4224895623850338,
+            "perplexity": 11.273891462631443,
+            "bits_per_byte": 0.841108233640837,
+            "next_token_top1": 0.4640388870379388,
+            "next_token_top5": 0.7373587226735693,
+            "next_word_top1": 0.40618971836419754,
+            "next_word_top5": 0.6915147569444444
+          },
+          "RALLY": {
+            "n": 4,
+            "n_speeches": 4,
+            "n_scored_tokens": 5965,
+            "scored_utf8_bytes": 25069,
+            "token_log_loss": 2.4865623547130724,
+            "perplexity": 12.01988491633518,
+            "bits_per_byte": 0.8535860934542343,
+            "next_token_top1": 0.4556580050293378,
+            "next_token_top5": 0.7331098072087175,
+            "next_word_top1": 0.40974605353466026,
+            "next_word_top5": 0.6936627773964767
+          },
+          "NON_RALLY_SPOKEN": {
+            "n": 16,
+            "n_speeches": 16,
+            "n_scored_tokens": 111092,
+            "scored_utf8_bytes": 461318,
+            "token_log_loss": 2.4190492227904925,
+            "perplexity": 11.23517208953416,
+            "bits_per_byte": 0.8404301602345055,
+            "next_token_top1": 0.4644888920894394,
+            "next_token_top5": 0.7375868649407699,
+            "next_word_top1": 0.40599188016239673,
+            "next_word_top5": 0.6913952630038308
+          }
+        },
+        "performance": {
+          "total_queries": 20,
+          "total_tokens": 139910,
+          "total_elapsed_sec": 79.36124322100204,
+          "mean_latency_ms": 3968.0621610501025,
+          "p50_latency_ms": 2511.7085245001363,
+          "p95_latency_ms": 11961.79926794926,
+          "tokens_per_sec": 1762.951212979164
+        }
+      },
+      "conditional_speech_eval": {
+        "model": "Qwen/Qwen3.5-4B",
+        "include_context": true,
+        "by_genre": {
+          "OVERALL": {
+            "n": 20,
+            "n_speeches": 20,
+            "n_scored_tokens": 117057,
+            "scored_utf8_bytes": 486387,
+            "token_log_loss": 2.4804497394516725,
+            "perplexity": 11.946636083395079,
+            "bits_per_byte": 0.8612324822283247,
+            "next_token_top1": 0.4588277505830493,
+            "next_token_top5": 0.7308661592215758,
+            "next_word_top1": 0.4028742283950617,
+            "next_word_top5": 0.6843774112654321
+          },
+          "RALLY": {
+            "n": 4,
+            "n_speeches": 4,
+            "n_scored_tokens": 5965,
+            "scored_utf8_bytes": 25069,
+            "token_log_loss": 2.727657709008618,
+            "perplexity": 15.297014964565106,
+            "bits_per_byte": 0.9363492066466426,
+            "next_token_top1": 0.4368818105616094,
+            "next_token_top5": 0.7052808046940486,
+            "next_word_top1": 0.39441775337451385,
+            "next_word_top5": 0.6609471516815374
+          },
+          "NON_RALLY_SPOKEN": {
+            "n": 16,
+            "n_speeches": 16,
+            "n_scored_tokens": 111092,
+            "scored_utf8_bytes": 461318,
+            "token_log_loss": 2.4671760965394265,
+            "perplexity": 11.789108497371084,
+            "bits_per_byte": 0.8571504798689049,
+            "next_token_top1": 0.46000612105282107,
+            "next_token_top5": 0.7322399452705866,
+            "next_word_top1": 0.40334466037951966,
+            "next_word_top5": 0.6856808318379087
+          }
+        },
+        "performance": {
+          "total_queries": 20,
+          "total_tokens": 164241,
+          "total_elapsed_sec": 71.37044054000125,
+          "mean_latency_ms": 3568.5220270000623,
+          "p50_latency_ms": 2758.9140904997294,
+          "p95_latency_ms": 10390.987775149917,
+          "tokens_per_sec": 2301.246829322109
+        }
+      },
+      "keyword_eval": {
+        "model": "Qwen/Qwen3.5-4B",
+        "scoring_mode": "yes_no_logodds",
+        "replay_fractions": [
+          0.0,
+          0.25,
+          0.5,
+          0.75
+        ],
+        "by_genre": {
+          "OVERALL": {
+            "n": 842,
+            "pos_rate": 0.49524940617577196,
+            "brier_score": 0.23763183335777555,
+            "brier_skill_score": 0.04938685228008499,
+            "log_loss": 0.6674985170622176,
+            "ece": 0.08018556207139899,
+            "pr_auc": 0.6647758349996357,
+            "macro_f1": 0.5560252910571382,
+            "precision_at_k": {
+              "p@10%": 0.7857142857142857,
+              "p@20%": 0.7321428571428571,
+              "p@50%": 0.5914489311163895
+            }
+          },
+          "RALLY": {
+            "n": 159,
+            "pos_rate": 0.49056603773584906,
+            "brier_score": 0.21508902571747243,
+            "brier_skill_score": 0.13933750250658106,
+            "log_loss": 0.6190075292551644,
+            "ece": 0.07259094718089135,
+            "pr_auc": 0.7168099867938347,
+            "macro_f1": 0.649597307368674,
+            "precision_at_k": {
+              "p@10%": 0.8,
+              "p@20%": 0.8064516129032258,
+              "p@50%": 0.6455696202531646
+            }
+          },
+          "NON_RALLY_SPOKEN": {
+            "n": 683,
+            "pos_rate": 0.49633967789165445,
+            "brier_score": 0.2428797197630584,
+            "brier_skill_score": 0.028429052681027023,
+            "log_loss": 0.6787870486307704,
+            "ece": 0.09399204835356414,
+            "pr_auc": 0.6540284288006027,
+            "macro_f1": 0.5261671649957984,
+            "precision_at_k": {
+              "p@10%": 0.8088235294117647,
+              "p@20%": 0.7132352941176471,
+              "p@50%": 0.5806451612903226
+            }
+          }
+        },
+        "by_progress": {
+          "0.00": {
+            "n": 229,
+            "pos_rate": 0.4978165938864629,
+            "brier_score": 0.2370581997209951,
+            "brier_skill_score": 0.05174911887347766,
+            "log_loss": 0.6662308133914295,
+            "ece": 0.08687937800431204,
+            "pr_auc": 0.6572150075475562,
+            "macro_f1": 0.5389261744966443,
+            "precision_at_k": {
+              "p@10%": 0.8181818181818182,
+              "p@20%": 0.6888888888888889,
+              "p@50%": 0.631578947368421
+            }
+          },
+          "0.25": {
+            "n": 225,
+            "pos_rate": 0.49777777777777776,
+            "brier_score": 0.2341185698473075,
+            "brier_skill_score": 0.06350722198799441,
+            "log_loss": 0.6599310865668133,
+            "ece": 0.06971845619761954,
+            "pr_auc": 0.6825305529414127,
+            "macro_f1": 0.5682888540031397,
+            "precision_at_k": {
+              "p@10%": 0.7727272727272727,
+              "p@20%": 0.7777777777777778,
+              "p@50%": 0.6160714285714286
+            }
+          },
+          "0.50": {
+            "n": 211,
+            "pos_rate": 0.4976303317535545,
+            "brier_score": 0.23718443384272891,
+            "brier_skill_score": 0.05124095425767017,
+            "log_loss": 0.6663844753343799,
+            "ece": 0.0770100057041548,
+            "pr_auc": 0.6615347987938783,
+            "macro_f1": 0.5642296571664601,
+            "precision_at_k": {
+              "p@10%": 0.8095238095238095,
+              "p@20%": 0.7142857142857143,
+              "p@50%": 0.6
+            }
+          },
+          "0.75": {
+            "n": 177,
+            "pos_rate": 0.4858757062146893,
+            "brier_score": 0.2433733457326505,
+            "brier_skill_score": 0.025729165798848985,
+            "log_loss": 0.6800863069302983,
+            "ece": 0.1091670377784146,
+            "pr_auc": 0.6504881267351487,
+            "macro_f1": 0.5512170385395538,
+            "precision_at_k": {
+              "p@10%": 0.8235294117647058,
+              "p@20%": 0.7142857142857143,
+              "p@50%": 0.5340909090909091
+            }
+          }
+        },
+        "performance": {
+          "total_queries": 842,
+          "total_tokens": 1231166,
+          "total_elapsed_sec": 241.27847657300208,
+          "mean_latency_ms": 286.55401018171267,
+          "p50_latency_ms": 281.9856420001088,
+          "p95_latency_ms": 346.7185209995023,
+          "tokens_per_sec": 5102.676448752751
+        }
+      }
+    },
+    "9b": {
+      "summary": {
+        "model_key": "9b",
+        "hf_id": "Qwen/Qwen3.5-9B",
+        "params_b": 9.0,
+        "uncond_bpb": 0.8040906307449998,
+        "uncond_perplexity": 10.133781640847573,
+        "uncond_next_word_top1": 0.4216579861111111,
+        "uncond_next_word_top5": 0.7078149112654321,
+        "cond_bpb": 0.827237183467261,
+        "cond_perplexity": 10.83237488077869,
+        "cond_bpb_delta": 0.023146552722261293,
+        "cond_next_word_top1": 0.41691984953703703,
+        "cond_next_word_top5": 0.7009307484567902,
+        "keyword_brier": 0.2429476135339305,
+        "keyword_base_rate_brier": 0.29043136294980165,
+        "keyword_brier_lift_vs_base_rate": 0.04748374941587116,
+        "keyword_log_loss": 0.681487845903058,
+        "keyword_ece": 0.10339200372248027,
+        "keyword_pr_auc": 0.646161474948448,
+        "keyword_p20": 0.6726190476190477,
+        "speech_tokens_per_sec": 1444.7733801917416,
+        "keyword_mean_latency_ms": 472.8184204299193
+      },
+      "unconditional_speech_eval": {
+        "model": "Qwen/Qwen3.5-9B",
+        "include_context": false,
+        "by_genre": {
+          "OVERALL": {
+            "n": 20,
+            "n_speeches": 20,
+            "n_scored_tokens": 117057,
+            "scored_utf8_bytes": 486387,
+            "token_log_loss": 2.3158745596385835,
+            "perplexity": 10.133781640847573,
+            "bits_per_byte": 0.8040906307449998,
+            "next_token_top1": 0.4759903294975952,
+            "next_token_top5": 0.7507026491367453,
+            "next_word_top1": 0.4216579861111111,
+            "next_word_top5": 0.7078149112654321
+          },
+          "RALLY": {
+            "n": 4,
+            "n_speeches": 4,
+            "n_scored_tokens": 5965,
+            "scored_utf8_bytes": 25069,
+            "token_log_loss": 2.352064847424657,
+            "perplexity": 10.507243194873674,
+            "bits_per_byte": 0.8074158449551179,
+            "next_token_top1": 0.4700754400670578,
+            "next_token_top5": 0.7492036881810562,
+            "next_word_top1": 0.4273621596888584,
+            "next_word_top5": 0.7140242507435369
+          },
+          "NON_RALLY_SPOKEN": {
+            "n": 16,
+            "n_speeches": 16,
+            "n_scored_tokens": 111092,
+            "scored_utf8_bytes": 461318,
+            "token_log_loss": 2.313931349806697,
+            "perplexity": 10.114108697248126,
+            "bits_per_byte": 0.8039099315417747,
+            "next_token_top1": 0.47630792496309365,
+            "next_token_top5": 0.7507831346991682,
+            "next_word_top1": 0.421340664095809,
+            "next_word_top5": 0.7074694869738969
+          }
+        },
+        "performance": {
+          "total_queries": 20,
+          "total_tokens": 139910,
+          "total_elapsed_sec": 96.44148771199707,
+          "mean_latency_ms": 4822.0743855998535,
+          "p50_latency_ms": 3190.734881499793,
+          "p95_latency_ms": 15105.812290799397,
+          "tokens_per_sec": 1450.7241988822573
+        }
+      },
+      "conditional_speech_eval": {
+        "model": "Qwen/Qwen3.5-9B",
+        "include_context": true,
+        "by_genre": {
+          "OVERALL": {
+            "n": 20,
+            "n_speeches": 20,
+            "n_scored_tokens": 117057,
+            "scored_utf8_bytes": 486387,
+            "token_log_loss": 2.3825393242101502,
+            "perplexity": 10.83237488077869,
+            "bits_per_byte": 0.827237183467261,
+            "next_token_top1": 0.469813851371554,
+            "next_token_top5": 0.7440306859051573,
+            "next_word_top1": 0.41691984953703703,
+            "next_word_top5": 0.7009307484567902
+          },
+          "RALLY": {
+            "n": 4,
+            "n_speeches": 4,
+            "n_scored_tokens": 5965,
+            "scored_utf8_bytes": 25069,
+            "token_log_loss": 2.6225628564537002,
+            "perplexity": 13.77097142119332,
+            "bits_per_byte": 0.9002722892653158,
+            "next_token_top1": 0.450628667225482,
+            "next_token_top5": 0.719195305951383,
+            "next_word_top1": 0.4163806909174102,
+            "next_word_top5": 0.6803935026309769
+          },
+          "NON_RALLY_SPOKEN": {
+            "n": 16,
+            "n_speeches": 16,
+            "n_scored_tokens": 111092,
+            "scored_utf8_bytes": 461318,
+            "token_log_loss": 2.369651444166288,
+            "perplexity": 10.693664295368775,
+            "bits_per_byte": 0.8232683006852075,
+            "next_token_top1": 0.47084398516544845,
+            "next_token_top5": 0.7453642026428545,
+            "next_word_top1": 0.4169498428213254,
+            "next_word_top5": 0.7020732312626474
+          }
+        },
+        "performance": {
+          "total_queries": 20,
+          "total_tokens": 164241,
+          "total_elapsed_sec": 113.67942007500369,
+          "mean_latency_ms": 5683.9710037501845,
+          "p50_latency_ms": 4442.985939000664,
+          "p95_latency_ms": 16395.570060700178,
+          "tokens_per_sec": 1444.7733801917416
+        }
+      },
+      "keyword_eval": {
+        "model": "Qwen/Qwen3.5-9B",
+        "scoring_mode": "yes_no_logodds",
+        "replay_fractions": [
+          0.0,
+          0.25,
+          0.5,
+          0.75
+        ],
+        "by_genre": {
+          "OVERALL": {
+            "n": 842,
+            "pos_rate": 0.49524940617577196,
+            "brier_score": 0.2429476135339305,
+            "brier_skill_score": 0.028121811925690854,
+            "log_loss": 0.681487845903058,
+            "ece": 0.10339200372248027,
+            "pr_auc": 0.646161474948448,
+            "macro_f1": 0.5454605771086662,
+            "precision_at_k": {
+              "p@10%": 0.7976190476190477,
+              "p@20%": 0.6726190476190477,
+              "p@50%": 0.5938242280285035
+            }
+          },
+          "RALLY": {
+            "n": 159,
+            "pos_rate": 0.49056603773584906,
+            "brier_score": 0.22058664332892772,
+            "brier_skill_score": 0.11733920069664106,
+            "log_loss": 0.6301034012916693,
+            "ece": 0.07651326751024562,
+            "pr_auc": 0.7021220771966673,
+            "macro_f1": 0.6287439613526571,
+            "precision_at_k": {
+              "p@10%": 0.8666666666666667,
+              "p@20%": 0.7741935483870968,
+              "p@50%": 0.620253164556962
+            }
+          },
+          "NON_RALLY_SPOKEN": {
+            "n": 683,
+            "pos_rate": 0.49633967789165445,
+            "brier_score": 0.2481531688232357,
+            "brier_skill_score": 0.007334125924552293,
+            "log_loss": 0.6934499640483153,
+            "ece": 0.11546485871987067,
+            "pr_auc": 0.6342794430527378,
+            "macro_f1": 0.5226446743080794,
+            "precision_at_k": {
+              "p@10%": 0.7941176470588235,
+              "p@20%": 0.6397058823529411,
+              "p@50%": 0.592375366568915
+            }
+          }
+        },
+        "by_progress": {
+          "0.00": {
+            "n": 229,
+            "pos_rate": 0.4978165938864629,
+            "brier_score": 0.2409761491659279,
+            "brier_skill_score": 0.036077022241767454,
+            "log_loss": 0.6774529860243501,
+            "ece": 0.09596432435577872,
+            "pr_auc": 0.6275190634192607,
+            "macro_f1": 0.5601365902873441,
+            "precision_at_k": {
+              "p@10%": 0.7727272727272727,
+              "p@20%": 0.7111111111111111,
+              "p@50%": 0.6228070175438597
+            }
+          },
+          "0.25": {
+            "n": 225,
+            "pos_rate": 0.49777777777777776,
+            "brier_score": 0.23718049378047168,
+            "brier_skill_score": 0.05125928432076654,
+            "log_loss": 0.6653861418851077,
+            "ece": 0.12515234764930736,
+            "pr_auc": 0.6718793461648902,
+            "macro_f1": 0.5519713261648745,
+            "precision_at_k": {
+              "p@10%": 0.8636363636363636,
+              "p@20%": 0.6666666666666666,
+              "p@50%": 0.5982142857142857
+            }
+          },
+          "0.50": {
+            "n": 211,
+            "pos_rate": 0.4976303317535545,
+            "brier_score": 0.24925702768746777,
+            "brier_skill_score": 0.002949494189240842,
+            "log_loss": 0.6949693399022083,
+            "ece": 0.14901858940795343,
+            "pr_auc": 0.6411798438677089,
+            "macro_f1": 0.5011569416498993,
+            "precision_at_k": {
+              "p@10%": 0.8571428571428571,
+              "p@20%": 0.6904761904761905,
+              "p@50%": 0.6
+            }
+          },
+          "0.75": {
+            "n": 177,
+            "pos_rate": 0.4858757062146893,
+            "brier_score": 0.24530795759271276,
+            "brier_skill_score": 0.017984538279823825,
+            "log_loss": 0.6911051966513186,
+            "ece": 0.1166700745667081,
+            "pr_auc": 0.6780605547375602,
+            "macro_f1": 0.5512170385395538,
+            "precision_at_k": {
+              "p@10%": 0.9411764705882353,
+              "p@20%": 0.7428571428571429,
+              "p@50%": 0.5454545454545454
+            }
+          }
+        },
+        "performance": {
+          "total_queries": 842,
+          "total_tokens": 1231166,
+          "total_elapsed_sec": 398.113110001992,
+          "mean_latency_ms": 472.8184204299193,
+          "p50_latency_ms": 461.6285244997016,
+          "p95_latency_ms": 600.4893415001334,
+          "tokens_per_sec": 3092.5030326025676
+        }
+      }
+    }
+  }
+}

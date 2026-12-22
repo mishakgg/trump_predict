@@ -1,0 +1,19 @@
+{
+  "model_key": "4b",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "task": "speech_sft",
+  "precision": "bf16",
+  "global_steps": 438,
+  "elapsed_hours": 7.7922,
+  "estimated_colab_cus": 21.27,
+  "peak_vram_gb": 12.34,
+  "best_val_loss": 2.1369,
+  "final_val": {
+    "val_loss": 2.13658,
+    "val_ppl": 8.4704,
+    "val_bpb": 0.74101,
+    "val_supervised_tokens": 587314,
+    "val_supervised_bytes": 2443087
+  },
+  "final_adapter_dir": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/sft_qwen35_4b/final_adapter"
+}

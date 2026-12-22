@@ -1,0 +1,175 @@
+{
+  "protocol": {
+    "max_seq_len": 8192,
+    "overlap_tokens": 2048,
+    "step_tokens": 6144,
+    "val_source": "sft_val_v2.jsonl",
+    "val_n_docs": 40,
+    "val_n_rallies": 4,
+    "audit_buckets": {}
+  },
+  "arms": {
+    "pilot_4bit_fixed": {
+      "model_id": "Qwen/Qwen3.5-4B-Base",
+      "adapter_path": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/v2_pilot_4b_base_4bit_fixed/final_adapter",
+      "val_with_header": {
+        "OVERALL": {
+          "n_speeches": 40,
+          "n_scored_tokens": 231374,
+          "scored_utf8_bytes": 959711,
+          "token_log_loss": 2.21913,
+          "perplexity": 9.1993,
+          "bits_per_byte": 0.77185,
+          "next_token_top1": 0.4907,
+          "next_token_top5": 0.7626,
+          "next_word_top1": 0.4382,
+          "next_word_top5": 0.724
+        },
+        "RALLY": {
+          "n_speeches": 4,
+          "n_scored_tokens": 5965,
+          "scored_utf8_bytes": 25069,
+          "token_log_loss": 2.13087,
+          "perplexity": 8.4222,
+          "bits_per_byte": 0.73148,
+          "next_token_top1": 0.4986,
+          "next_token_top5": 0.7829,
+          "next_word_top1": 0.4562,
+          "next_word_top5": 0.7509
+        },
+        "NON_RALLY_SPOKEN": {
+          "n_speeches": 36,
+          "n_scored_tokens": 225409,
+          "scored_utf8_bytes": 934642,
+          "token_log_loss": 2.22147,
+          "perplexity": 9.2209,
+          "bits_per_byte": 0.77293,
+          "next_token_top1": 0.4905,
+          "next_token_top5": 0.762,
+          "next_word_top1": 0.4377,
+          "next_word_top5": 0.7232
+        }
+      },
+      "val_without_header": {
+        "OVERALL": {
+          "n_speeches": 40,
+          "n_scored_tokens": 231374,
+          "scored_utf8_bytes": 959711,
+          "token_log_loss": 2.22808,
+          "perplexity": 9.282,
+          "bits_per_byte": 0.77496,
+          "next_token_top1": 0.4898,
+          "next_token_top5": 0.7613,
+          "next_word_top1": 0.4374,
+          "next_word_top5": 0.7225
+        },
+        "RALLY": {
+          "n_speeches": 4,
+          "n_scored_tokens": 5965,
+          "scored_utf8_bytes": 25069,
+          "token_log_loss": 2.20092,
+          "perplexity": 9.0333,
+          "bits_per_byte": 0.75553,
+          "next_token_top1": 0.4935,
+          "next_token_top5": 0.7722,
+          "next_word_top1": 0.4521,
+          "next_word_top5": 0.7392
+        },
+        "NON_RALLY_SPOKEN": {
+          "n_speeches": 36,
+          "n_scored_tokens": 225409,
+          "scored_utf8_bytes": 934642,
+          "token_log_loss": 2.22879,
+          "perplexity": 9.2887,
+          "bits_per_byte": 0.77548,
+          "next_token_top1": 0.4897,
+          "next_token_top5": 0.761,
+          "next_word_top1": 0.437,
+          "next_word_top5": 0.7221
+        }
+      },
+      "elapsed_sec": 369.8
+    },
+    "pilot_bf16_fixed": {
+      "model_id": "Qwen/Qwen3.5-4B-Base",
+      "adapter_path": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/v2_pilot_4b_base_bf16_fixed/final_adapter",
+      "val_with_header": {
+        "OVERALL": {
+          "n_speeches": 40,
+          "n_scored_tokens": 231374,
+          "scored_utf8_bytes": 959711,
+          "token_log_loss": 2.20957,
+          "perplexity": 9.1118,
+          "bits_per_byte": 0.76852,
+          "next_token_top1": 0.4921,
+          "next_token_top5": 0.7631,
+          "next_word_top1": 0.4397,
+          "next_word_top5": 0.7245
+        },
+        "RALLY": {
+          "n_speeches": 4,
+          "n_scored_tokens": 5965,
+          "scored_utf8_bytes": 25069,
+          "token_log_loss": 2.11828,
+          "perplexity": 8.3168,
+          "bits_per_byte": 0.72716,
+          "next_token_top1": 0.5026,
+          "next_token_top5": 0.7836,
+          "next_word_top1": 0.4624,
+          "next_word_top5": 0.7518
+        },
+        "NON_RALLY_SPOKEN": {
+          "n_speeches": 36,
+          "n_scored_tokens": 225409,
+          "scored_utf8_bytes": 934642,
+          "token_log_loss": 2.21198,
+          "perplexity": 9.1338,
+          "bits_per_byte": 0.76963,
+          "next_token_top1": 0.4919,
+          "next_token_top5": 0.7626,
+          "next_word_top1": 0.4391,
+          "next_word_top5": 0.7238
+        }
+      },
+      "val_without_header": {
+        "OVERALL": {
+          "n_speeches": 40,
+          "n_scored_tokens": 231374,
+          "scored_utf8_bytes": 959711,
+          "token_log_loss": 2.21899,
+          "perplexity": 9.198,
+          "bits_per_byte": 0.7718,
+          "next_token_top1": 0.4908,
+          "next_token_top5": 0.762,
+          "next_word_top1": 0.4384,
+          "next_word_top5": 0.7233
+        },
+        "RALLY": {
+          "n_speeches": 4,
+          "n_scored_tokens": 5965,
+          "scored_utf8_bytes": 25069,
+          "token_log_loss": 2.18782,
+          "perplexity": 8.9157,
+          "bits_per_byte": 0.75103,
+          "next_token_top1": 0.4939,
+          "next_token_top5": 0.7728,
+          "next_word_top1": 0.4523,
+          "next_word_top5": 0.7403
+        },
+        "NON_RALLY_SPOKEN": {
+          "n_speeches": 36,
+          "n_scored_tokens": 225409,
+          "scored_utf8_bytes": 934642,
+          "token_log_loss": 2.21981,
+          "perplexity": 9.2056,
+          "bits_per_byte": 0.77235,
+          "next_token_top1": 0.4907,
+          "next_token_top5": 0.7618,
+          "next_word_top1": 0.438,
+          "next_word_top5": 0.7228
+        }
+      },
+      "elapsed_sec": 344.9
+    }
+  }
+}

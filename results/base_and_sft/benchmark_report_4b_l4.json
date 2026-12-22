@@ -1,0 +1,21 @@
+{
+  "mode": "benchmark_dry_run",
+  "model_key": "4b",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "precision": "bf16",
+  "max_seq_len": 4096,
+  "pack": false,
+  "batch_size": 2,
+  "grad_accum": 8,
+  "benchmark_steps": 50,
+  "timed_steps": 45,
+  "sec_per_step": 58.9337,
+  "tokens_per_sec": 931.2,
+  "supervised_tokens_per_sec": 555.6,
+  "peak_vram_allocated_gb": 12.34,
+  "peak_vram_reserved_gb": 13.01,
+  "steps_per_epoch": 438,
+  "projected_hours_1_epoch": 7.17,
+  "cu_per_hour_assumed": 9.5,
+  "projected_colab_cus_1_epoch": 68.12
+}

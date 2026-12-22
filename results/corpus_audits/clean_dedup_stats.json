@@ -1,0 +1,270 @@
+{
+  "speeches": {
+    "raw_counts_by_source": {
+      "factbase": 0,
+      "govinfo_dcpd": 2427,
+      "trump_chronos": 713
+    },
+    "govinfo_dcpd_filter_stats": {
+      "raw_rows": 5420,
+      "non_spoken_dropped": 2986,
+      "short_dropped": 7,
+      "kept": 2427
+    },
+    "dedup_stats": {
+      "input_count": 3140,
+      "kept_count": 3117,
+      "dropped_count": 23,
+      "dropped_by_pair": {
+        "kept:govinfo_dcpd__dropped:trump_chronos": 21,
+        "kept:trump_chronos__dropped:trump_chronos": 2
+      },
+      "sample_dropped_pairs": [
+        {
+          "kept_doc_id": "dcpd_DCPD-202500540",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2025-04-29",
+          "dropped_doc_id": "chronos_2025_04_29_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2025-04-29",
+          "jaccard": 0.7537,
+          "containment": 0.8729
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700679",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-09-23",
+          "dropped_doc_id": "chronos_2017_09_22_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-09-22",
+          "jaccard": 0.7704,
+          "containment": 0.8864
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-202500295",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2025-02-22",
+          "dropped_doc_id": "chronos_2025_02_22_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2025-02-22",
+          "jaccard": 0.7235,
+          "containment": 0.8474
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201800112",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2018-02-23",
+          "dropped_doc_id": "chronos_2018_02_22_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2018-02-22",
+          "jaccard": 0.8321,
+          "containment": 0.9107
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700898",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-12-09",
+          "dropped_doc_id": "chronos_2017_12_08_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-12-08",
+          "jaccard": 0.8043,
+          "containment": 0.9074
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-202000115",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2020-02-29",
+          "dropped_doc_id": "chronos_2020_02_29_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2020-02-29",
+          "jaccard": 0.5435,
+          "containment": 0.8514
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700581",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-08-23",
+          "dropped_doc_id": "chronos_2017_08_22_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-08-22",
+          "jaccard": 0.7919,
+          "containment": 0.8894
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700545",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-06-21",
+          "dropped_doc_id": "chronos_2017_06_21_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-06-21",
+          "jaccard": 0.7514,
+          "containment": 0.8603
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201800441",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2018-06-20",
+          "dropped_doc_id": "chronos_2018_06_20_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2018-06-20",
+          "jaccard": 0.9086,
+          "containment": 0.9563
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700137",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-02-24",
+          "dropped_doc_id": "chronos_2017_02_24_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-02-24",
+          "jaccard": 0.8276,
+          "containment": 0.9118
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700521",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-04-29",
+          "dropped_doc_id": "chronos_2017_04_29_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-04-29",
+          "jaccard": 0.5071,
+          "containment": 0.6898
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700130",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-02-18",
+          "dropped_doc_id": "chronos_2017_02_18_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-02-18",
+          "jaccard": 0.7227,
+          "containment": 0.8446
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-202500183",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2025-01-25",
+          "dropped_doc_id": "chronos_2025_01_25_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2025-01-25",
+          "jaccard": 0.6179,
+          "containment": 0.8293
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201900114",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2019-03-02",
+          "dropped_doc_id": "chronos_2019_03_02_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2019-03-02",
+          "jaccard": 0.2247,
+          "containment": 0.8295
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700682",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-07-25",
+          "dropped_doc_id": "chronos_2017_07_25_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-07-25",
+          "jaccard": 0.7685,
+          "containment": 0.872
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-202500152",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2025-01-20",
+          "dropped_doc_id": "chronos_2025_01_20b_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2025-01-20",
+          "jaccard": 0.665,
+          "containment": 0.8615
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700170",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-03-16",
+          "dropped_doc_id": "chronos_2017_03_15_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-03-15",
+          "jaccard": 0.865,
+          "containment": 0.9387
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-202000613",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2020-08-17",
+          "dropped_doc_id": "chronos_2020_08_17a_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2020-08-17",
+          "jaccard": 0.9462,
+          "containment": 0.9848
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-201700561",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2017-08-03",
+          "dropped_doc_id": "chronos_2017_08_03_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2017-08-03",
+          "jaccard": 0.5873,
+          "containment": 0.7527
+        },
+        {
+          "kept_doc_id": "dcpd_DCPD-202500103",
+          "kept_source": "govinfo_dcpd",
+          "kept_date": "2025-01-20",
+          "dropped_doc_id": "chronos_2025_01_20a_trump_txt",
+          "dropped_source": "trump_chronos",
+          "dropped_date": "2025-01-20",
+          "jaccard": 0.9418,
+          "containment": 0.9705
+        }
+      ]
+    },
+    "pre_cutoff_dropped": 0,
+    "final_count": 3117,
+    "counts_by_split": {
+      "train": 2692,
+      "test_prospective": 299,
+      "val": 106,
+      "excluded_buffer": 20
+    },
+    "counts_by_source": {
+      "govinfo_dcpd": 2427,
+      "trump_chronos": 690
+    },
+    "counts_by_genre": {
+      "REMARKS": 1794,
+      "RALLY": 755,
+      "GAGGLE": 355,
+      "PRESS_CONF": 157,
+      "SPEECH": 43,
+      "INTERVIEW": 8,
+      "OTHER": 5
+    },
+    "exact_time_count": 1843,
+    "date_min": "2015-06-16",
+    "date_max": "2026-10-25"
+  },
+  "social": {
+    "twitter": {
+      "raw_rows": 56571,
+      "after_2015_slice": 34645,
+      "rt_text_dropped": 132,
+      "short_or_url_only_dropped": 1808,
+      "kept_rows": 22853
+    },
+    "truth_social": {
+      "source_used": "chrissoria_hf",
+      "raw_rows": 38377,
+      "retruth_dropped": 7637,
+      "media_url_or_short_dropped": 13870,
+      "kept_rows": 16870,
+      "gdelt_populated_rows": 16631
+    },
+    "total_kept": 39723,
+    "date_min": "2015-06-01T00:32:05Z",
+    "date_max": "2026-12-10T19:12:15Z"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "leakage_violations": 0,
+  "audit_passed": true,
+  "total_speeches": 330,
+  "total_items": 11016,
+  "min_age_days_observed": 1,
+  "pool_size_min": 6,
+  "pool_size_median": 34,
+  "pool_size_mean": 33.38,
+  "pool_size_max": 34,
+  "source_counts": {
+    "twitter": 4536,
+    "prior_speech_excerpt": 1971,
+    "truth_social": 4509
+  }
+}

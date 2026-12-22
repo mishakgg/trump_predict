@@ -1,0 +1,34 @@
+{
+  "counts_by_split": {
+    "train": 2692,
+    "val": 106,
+    "test_prospective": 299
+  },
+  "excluded_buffer_count": 20,
+  "social_dark_gap_speeches": 16,
+  "paired_with_posts_by_split": {
+    "train": 2670,
+    "val": 106,
+    "test_prospective": 299
+  },
+  "avg_context_posts_by_split": {
+    "train": 11.69,
+    "val": 11.87,
+    "test_prospective": 11.84
+  },
+  "trump_words_by_split": {
+    "train": 11160421,
+    "val": 437734,
+    "test_prospective": 1236773
+  },
+  "approx_trump_tokens_by_split": {
+    "train": 14843360,
+    "val": 582186,
+    "test_prospective": 1644908
+  },
+  "output_sizes_bytes": {
+    "sft_train.jsonl": 143628455,
+    "sft_val.jsonl": 6264724,
+    "eval_prospective.jsonl": 17073969
+  }
+}

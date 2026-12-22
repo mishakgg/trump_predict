@@ -1,0 +1,19 @@
+{
+  "model_key": "4b-base",
+  "model_id": "Qwen/Qwen3.5-4B-Base",
+  "task": "speech_sft",
+  "precision": "4bit",
+  "global_steps": 90,
+  "elapsed_hours": 1.7373,
+  "estimated_colab_cus": 4.74,
+  "peak_vram_gb": 9.99,
+  "best_val_loss": null,
+  "final_val": {
+    "val_loss": 2.20137,
+    "val_ppl": 9.0373,
+    "val_bpb": 0.76386,
+    "val_supervised_tokens": 606875,
+    "val_supervised_bytes": 2523211
+  },
+  "final_adapter_dir": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/v2_pilot_4b_base_4bit_fixed/final_adapter"
+}

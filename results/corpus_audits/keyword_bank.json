@@ -1,0 +1,1902 @@
+{
+  "derived_strictly_from": "sft_train.jsonl",
+  "train_end_utc": "2025-10-31T23:59:59Z",
+  "train_speech_count": 2692,
+  "bank_size": 198,
+  "keywords": [
+    {
+      "keyword": "military",
+      "aliases": [
+        "military"
+      ],
+      "historical_base_rate": 0.580609,
+      "recency_weighted_base_rate": 0.577913,
+      "train_doc_hits": 1563
+    },
+    {
+      "keyword": "china",
+      "aliases": [
+        "china",
+        "chinese"
+      ],
+      "historical_base_rate": 0.553492,
+      "recency_weighted_base_rate": 0.575759,
+      "train_doc_hits": 1490
+    },
+    {
+      "keyword": "wars",
+      "aliases": [
+        "war",
+        "wars"
+      ],
+      "historical_base_rate": 0.436107,
+      "recency_weighted_base_rate": 0.546642,
+      "train_doc_hits": 1174
+    },
+    {
+      "keyword": "border",
+      "aliases": [
+        "border",
+        "borders"
+      ],
+      "historical_base_rate": 0.513744,
+      "recency_weighted_base_rate": 0.535042,
+      "train_doc_hits": 1383
+    },
+    {
+      "keyword": "trade",
+      "aliases": [
+        "trade",
+        "trades"
+      ],
+      "historical_base_rate": 0.544948,
+      "recency_weighted_base_rate": 0.53366,
+      "train_doc_hits": 1467
+    },
+    {
+      "keyword": "election",
+      "aliases": [
+        "election",
+        "elections"
+      ],
+      "historical_base_rate": 0.47214,
+      "recency_weighted_base_rate": 0.530848,
+      "train_doc_hits": 1271
+    },
+    {
+      "keyword": "democrats",
+      "aliases": [
+        "democrat",
+        "democratic",
+        "democrats"
+      ],
+      "historical_base_rate": 0.519688,
+      "recency_weighted_base_rate": 0.530601,
+      "train_doc_hits": 1399
+    },
+    {
+      "keyword": "economy",
+      "aliases": [
+        "economic",
+        "economies",
+        "economy"
+      ],
+      "historical_base_rate": 0.524889,
+      "recency_weighted_base_rate": 0.519695,
+      "train_doc_hits": 1413
+    },
+    {
+      "keyword": "taxes",
+      "aliases": [
+        "tax",
+        "taxation",
+        "taxes"
+      ],
+      "historical_base_rate": 0.457652,
+      "recency_weighted_base_rate": 0.460387,
+      "train_doc_hits": 1232
+    },
+    {
+      "keyword": "russia",
+      "aliases": [
+        "russia",
+        "russian",
+        "russians"
+      ],
+      "historical_base_rate": 0.336181,
+      "recency_weighted_base_rate": 0.455591,
+      "train_doc_hits": 905
+    },
+    {
+      "keyword": "crime",
+      "aliases": [
+        "crime",
+        "crimes",
+        "criminal",
+        "criminals"
+      ],
+      "historical_base_rate": 0.400446,
+      "recency_weighted_base_rate": 0.452038,
+      "train_doc_hits": 1078
+    },
+    {
+      "keyword": "republicans",
+      "aliases": [
+        "republican",
+        "republicans"
+      ],
+      "historical_base_rate": 0.441679,
+      "recency_weighted_base_rate": 0.451824,
+      "train_doc_hits": 1189
+    },
+    {
+      "keyword": "biden",
+      "aliases": [
+        "biden",
+        "bidens"
+      ],
+      "historical_base_rate": 0.251486,
+      "recency_weighted_base_rate": 0.440625,
+      "train_doc_hits": 677
+    },
+    {
+      "keyword": "tariffs",
+      "aliases": [
+        "tariff",
+        "tariffs"
+      ],
+      "historical_base_rate": 0.283432,
+      "recency_weighted_base_rate": 0.42987,
+      "train_doc_hits": 763
+    },
+    {
+      "keyword": "washington",
+      "aliases": [
+        "washington"
+      ],
+      "historical_base_rate": 0.400446,
+      "recency_weighted_base_rate": 0.421604,
+      "train_doc_hits": 1078
+    },
+    {
+      "keyword": "drugs",
+      "aliases": [
+        "drug",
+        "drugs"
+      ],
+      "historical_base_rate": 0.387816,
+      "recency_weighted_base_rate": 0.416997,
+      "train_doc_hits": 1044
+    },
+    {
+      "keyword": "energy",
+      "aliases": [
+        "energy"
+      ],
+      "historical_base_rate": 0.343239,
+      "recency_weighted_base_rate": 0.402213,
+      "train_doc_hits": 924
+    },
+    {
+      "keyword": "york",
+      "aliases": [
+        "york",
+        "yorks"
+      ],
+      "historical_base_rate": 0.370728,
+      "recency_weighted_base_rate": 0.396921,
+      "train_doc_hits": 998
+    },
+    {
+      "keyword": "congress",
+      "aliases": [
+        "congress"
+      ],
+      "historical_base_rate": 0.387073,
+      "recency_weighted_base_rate": 0.378164,
+      "train_doc_hits": 1042
+    },
+    {
+      "keyword": "mexico",
+      "aliases": [
+        "mexican",
+        "mexicans",
+        "mexico"
+      ],
+      "historical_base_rate": 0.398217,
+      "recency_weighted_base_rate": 0.371498,
+      "train_doc_hits": 1072
+    },
+    {
+      "keyword": "ukraine",
+      "aliases": [
+        "ukraine",
+        "ukrainian",
+        "ukrainians"
+      ],
+      "historical_base_rate": 0.187593,
+      "recency_weighted_base_rate": 0.358702,
+      "train_doc_hits": 505
+    },
+    {
+      "keyword": "schools",
+      "aliases": [
+        "school",
+        "schools"
+      ],
+      "historical_base_rate": 0.353269,
+      "recency_weighted_base_rate": 0.357071,
+      "train_doc_hits": 951
+    },
+    {
+      "keyword": "soldiers",
+      "aliases": [
+        "soldier",
+        "soldiers"
+      ],
+      "historical_base_rate": 0.273774,
+      "recency_weighted_base_rate": 0.354459,
+      "train_doc_hits": 737
+    },
+    {
+      "keyword": "wall",
+      "aliases": [
+        "wall",
+        "walls"
+      ],
+      "historical_base_rate": 0.397845,
+      "recency_weighted_base_rate": 0.349821,
+      "train_doc_hits": 1071
+    },
+    {
+      "keyword": "iran",
+      "aliases": [
+        "iran",
+        "iranian",
+        "iranians"
+      ],
+      "historical_base_rate": 0.322437,
+      "recency_weighted_base_rate": 0.345941,
+      "train_doc_hits": 868
+    },
+    {
+      "keyword": "interest",
+      "aliases": [
+        "interest",
+        "interests"
+      ],
+      "historical_base_rate": 0.325037,
+      "recency_weighted_base_rate": 0.343528,
+      "train_doc_hits": 875
+    },
+    {
+      "keyword": "europe",
+      "aliases": [
+        "europe",
+        "european",
+        "europeans"
+      ],
+      "historical_base_rate": 0.264487,
+      "recency_weighted_base_rate": 0.335615,
+      "train_doc_hits": 712
+    },
+    {
+      "keyword": "workers",
+      "aliases": [
+        "worker",
+        "workers"
+      ],
+      "historical_base_rate": 0.354383,
+      "recency_weighted_base_rate": 0.333591,
+      "train_doc_hits": 954
+    },
+    {
+      "keyword": "peace",
+      "aliases": [
+        "peace"
+      ],
+      "historical_base_rate": 0.253715,
+      "recency_weighted_base_rate": 0.330266,
+      "train_doc_hits": 683
+    },
+    {
+      "keyword": "radical",
+      "aliases": [
+        "radical",
+        "radicals"
+      ],
+      "historical_base_rate": 0.276746,
+      "recency_weighted_base_rate": 0.328844,
+      "train_doc_hits": 745
+    },
+    {
+      "keyword": "obama",
+      "aliases": [
+        "obama",
+        "obamas"
+      ],
+      "historical_base_rate": 0.365156,
+      "recency_weighted_base_rate": 0.328212,
+      "train_doc_hits": 983
+    },
+    {
+      "keyword": "media",
+      "aliases": [
+        "media",
+        "medias"
+      ],
+      "historical_base_rate": 0.344354,
+      "recency_weighted_base_rate": 0.324625,
+      "train_doc_hits": 927
+    },
+    {
+      "keyword": "police",
+      "aliases": [
+        "police",
+        "policing"
+      ],
+      "historical_base_rate": 0.286033,
+      "recency_weighted_base_rate": 0.323864,
+      "train_doc_hits": 770
+    },
+    {
+      "keyword": "sound",
+      "aliases": [
+        "sound",
+        "sounds"
+      ],
+      "historical_base_rate": 0.28789,
+      "recency_weighted_base_rate": 0.322977,
+      "train_doc_hits": 775
+    },
+    {
+      "keyword": "nuclear",
+      "aliases": [
+        "nuclear"
+      ],
+      "historical_base_rate": 0.268202,
+      "recency_weighted_base_rate": 0.320338,
+      "train_doc_hits": 722
+    },
+    {
+      "keyword": "prisons",
+      "aliases": [
+        "prison",
+        "prisoner",
+        "prisoners",
+        "prisons"
+      ],
+      "historical_base_rate": 0.233655,
+      "recency_weighted_base_rate": 0.316992,
+      "train_doc_hits": 629
+    },
+    {
+      "keyword": "oil",
+      "aliases": [
+        "oil"
+      ],
+      "historical_base_rate": 0.261144,
+      "recency_weighted_base_rate": 0.31356,
+      "train_doc_hits": 703
+    },
+    {
+      "keyword": "murder",
+      "aliases": [
+        "murder",
+        "murderer",
+        "murderers",
+        "murders"
+      ],
+      "historical_base_rate": 0.194279,
+      "recency_weighted_base_rate": 0.292432,
+      "train_doc_hits": 523
+    },
+    {
+      "keyword": "israel",
+      "aliases": [
+        "israel",
+        "israeli",
+        "israelis"
+      ],
+      "historical_base_rate": 0.205052,
+      "recency_weighted_base_rate": 0.286414,
+      "train_doc_hits": 552
+    },
+    {
+      "keyword": "immigration",
+      "aliases": [
+        "immigrant",
+        "immigrants",
+        "immigration"
+      ],
+      "historical_base_rate": 0.316122,
+      "recency_weighted_base_rate": 0.286142,
+      "train_doc_hits": 851
+    },
+    {
+      "keyword": "terrorists",
+      "aliases": [
+        "terrorism",
+        "terrorist",
+        "terrorists"
+      ],
+      "historical_base_rate": 0.299777,
+      "recency_weighted_base_rate": 0.2834,
+      "train_doc_hits": 807
+    },
+    {
+      "keyword": "manufacturing",
+      "aliases": [
+        "manufacturer",
+        "manufacturers",
+        "manufacturing"
+      ],
+      "historical_base_rate": 0.297548,
+      "recency_weighted_base_rate": 0.280927,
+      "train_doc_hits": 801
+    },
+    {
+      "keyword": "putin",
+      "aliases": [
+        "putin"
+      ],
+      "historical_base_rate": 0.161961,
+      "recency_weighted_base_rate": 0.280551,
+      "train_doc_hits": 436
+    },
+    {
+      "keyword": "jail",
+      "aliases": [
+        "jail",
+        "jails"
+      ],
+      "historical_base_rate": 0.189079,
+      "recency_weighted_base_rate": 0.280408,
+      "train_doc_hits": 509
+    },
+    {
+      "keyword": "defense",
+      "aliases": [
+        "defense",
+        "defenses"
+      ],
+      "historical_base_rate": 0.251486,
+      "recency_weighted_base_rate": 0.280364,
+      "train_doc_hits": 677
+    },
+    {
+      "keyword": "gas",
+      "aliases": [
+        "gas",
+        "gasoline"
+      ],
+      "historical_base_rate": 0.193908,
+      "recency_weighted_base_rate": 0.270838,
+      "train_doc_hits": 522
+    },
+    {
+      "keyword": "korea",
+      "aliases": [
+        "korea",
+        "korean",
+        "koreans"
+      ],
+      "historical_base_rate": 0.296434,
+      "recency_weighted_base_rate": 0.2672,
+      "train_doc_hits": 798
+    },
+    {
+      "keyword": "gang",
+      "aliases": [
+        "gang",
+        "gangs"
+      ],
+      "historical_base_rate": 0.201337,
+      "recency_weighted_base_rate": 0.26529,
+      "train_doc_hits": 542
+    },
+    {
+      "keyword": "union",
+      "aliases": [
+        "union",
+        "unions"
+      ],
+      "historical_base_rate": 0.213967,
+      "recency_weighted_base_rate": 0.265181,
+      "train_doc_hits": 576
+    },
+    {
+      "keyword": "carolina",
+      "aliases": [
+        "carolina",
+        "carolinas"
+      ],
+      "historical_base_rate": 0.267088,
+      "recency_weighted_base_rate": 0.263302,
+      "train_doc_hits": 719
+    },
+    {
+      "keyword": "florida",
+      "aliases": [
+        "florida"
+      ],
+      "historical_base_rate": 0.296434,
+      "recency_weighted_base_rate": 0.259523,
+      "train_doc_hits": 798
+    },
+    {
+      "keyword": "japan",
+      "aliases": [
+        "japan",
+        "japanese"
+      ],
+      "historical_base_rate": 0.247771,
+      "recency_weighted_base_rate": 0.252253,
+      "train_doc_hits": 667
+    },
+    {
+      "keyword": "begin",
+      "aliases": [
+        "begin",
+        "begins"
+      ],
+      "historical_base_rate": 0.229941,
+      "recency_weighted_base_rate": 0.250392,
+      "train_doc_hits": 619
+    },
+    {
+      "keyword": "senate",
+      "aliases": [
+        "senate"
+      ],
+      "historical_base_rate": 0.247771,
+      "recency_weighted_base_rate": 0.249276,
+      "train_doc_hits": 667
+    },
+    {
+      "keyword": "stock",
+      "aliases": [
+        "stock",
+        "stocks"
+      ],
+      "historical_base_rate": 0.223626,
+      "recency_weighted_base_rate": 0.249132,
+      "train_doc_hits": 602
+    },
+    {
+      "keyword": "candidate",
+      "aliases": [
+        "candidate",
+        "candidates"
+      ],
+      "historical_base_rate": 0.241085,
+      "recency_weighted_base_rate": 0.249015,
+      "train_doc_hits": 649
+    },
+    {
+      "keyword": "phone",
+      "aliases": [
+        "phone",
+        "phones"
+      ],
+      "historical_base_rate": 0.210996,
+      "recency_weighted_base_rate": 0.248223,
+      "train_doc_hits": 568
+    },
+    {
+      "keyword": "incompetent",
+      "aliases": [
+        "incompetent",
+        "incompetents"
+      ],
+      "historical_base_rate": 0.169762,
+      "recency_weighted_base_rate": 0.245312,
+      "train_doc_hits": 457
+    },
+    {
+      "keyword": "water",
+      "aliases": [
+        "water",
+        "waters"
+      ],
+      "historical_base_rate": 0.219539,
+      "recency_weighted_base_rate": 0.244694,
+      "train_doc_hits": 591
+    },
+    {
+      "keyword": "isis",
+      "aliases": [
+        "isis"
+      ],
+      "historical_base_rate": 0.277489,
+      "recency_weighted_base_rate": 0.243804,
+      "train_doc_hits": 747
+    },
+    {
+      "keyword": "popular",
+      "aliases": [
+        "popular"
+      ],
+      "historical_base_rate": 0.164562,
+      "recency_weighted_base_rate": 0.236607,
+      "train_doc_hits": 443
+    },
+    {
+      "keyword": "california",
+      "aliases": [
+        "california",
+        "californias"
+      ],
+      "historical_base_rate": 0.208395,
+      "recency_weighted_base_rate": 0.235632,
+      "train_doc_hits": 561
+    },
+    {
+      "keyword": "afghanistan",
+      "aliases": [
+        "afghanistan",
+        "afghanistans"
+      ],
+      "historical_base_rate": 0.159361,
+      "recency_weighted_base_rate": 0.230403,
+      "train_doc_hits": 429
+    },
+    {
+      "keyword": "saudi",
+      "aliases": [
+        "saudi",
+        "saudis"
+      ],
+      "historical_base_rate": 0.173105,
+      "recency_weighted_base_rate": 0.230111,
+      "train_doc_hits": 466
+    },
+    {
+      "keyword": "opposite",
+      "aliases": [
+        "opposite",
+        "opposites"
+      ],
+      "historical_base_rate": 0.183507,
+      "recency_weighted_base_rate": 0.229957,
+      "train_doc_hits": 494
+    },
+    {
+      "keyword": "arabia",
+      "aliases": [
+        "arabia"
+      ],
+      "historical_base_rate": 0.171248,
+      "recency_weighted_base_rate": 0.228382,
+      "train_doc_hits": 461
+    },
+    {
+      "keyword": "saudi arabia",
+      "aliases": [
+        "saudi arabia"
+      ],
+      "historical_base_rate": 0.171248,
+      "recency_weighted_base_rate": 0.228382,
+      "train_doc_hits": 461
+    },
+    {
+      "keyword": "perfect",
+      "aliases": [
+        "perfect"
+      ],
+      "historical_base_rate": 0.18425,
+      "recency_weighted_base_rate": 0.227832,
+      "train_doc_hits": 496
+    },
+    {
+      "keyword": "canada",
+      "aliases": [
+        "canada",
+        "canadian",
+        "canadians"
+      ],
+      "historical_base_rate": 0.197994,
+      "recency_weighted_base_rate": 0.227699,
+      "train_doc_hits": 533
+    },
+    {
+      "keyword": "changed",
+      "aliases": [
+        "changed"
+      ],
+      "historical_base_rate": 0.189079,
+      "recency_weighted_base_rate": 0.224282,
+      "train_doc_hits": 509
+    },
+    {
+      "keyword": "education",
+      "aliases": [
+        "education",
+        "educations"
+      ],
+      "historical_base_rate": 0.249257,
+      "recency_weighted_base_rate": 0.224272,
+      "train_doc_hits": 671
+    },
+    {
+      "keyword": "age",
+      "aliases": [
+        "age",
+        "ages"
+      ],
+      "historical_base_rate": 0.16159,
+      "recency_weighted_base_rate": 0.222357,
+      "train_doc_hits": 435
+    },
+    {
+      "keyword": "favor",
+      "aliases": [
+        "favor",
+        "favors"
+      ],
+      "historical_base_rate": 0.210624,
+      "recency_weighted_base_rate": 0.220341,
+      "train_doc_hits": 567
+    },
+    {
+      "keyword": "talks",
+      "aliases": [
+        "talks"
+      ],
+      "historical_base_rate": 0.198366,
+      "recency_weighted_base_rate": 0.220118,
+      "train_doc_hits": 534
+    },
+    {
+      "keyword": "unfortunately",
+      "aliases": [
+        "unfortunately"
+      ],
+      "historical_base_rate": 0.203195,
+      "recency_weighted_base_rate": 0.220055,
+      "train_doc_hits": 547
+    },
+    {
+      "keyword": "missiles",
+      "aliases": [
+        "missile",
+        "missiles"
+      ],
+      "historical_base_rate": 0.170134,
+      "recency_weighted_base_rate": 0.218425,
+      "train_doc_hits": 458
+    },
+    {
+      "keyword": "army",
+      "aliases": [
+        "army"
+      ],
+      "historical_base_rate": 0.172363,
+      "recency_weighted_base_rate": 0.217645,
+      "train_doc_hits": 464
+    },
+    {
+      "keyword": "various",
+      "aliases": [
+        "various"
+      ],
+      "historical_base_rate": 0.178678,
+      "recency_weighted_base_rate": 0.217493,
+      "train_doc_hits": 481
+    },
+    {
+      "keyword": "figure",
+      "aliases": [
+        "figure",
+        "figures"
+      ],
+      "historical_base_rate": 0.197623,
+      "recency_weighted_base_rate": 0.216918,
+      "train_doc_hits": 532
+    },
+    {
+      "keyword": "hillary",
+      "aliases": [
+        "hillary"
+      ],
+      "historical_base_rate": 0.261144,
+      "recency_weighted_base_rate": 0.216831,
+      "train_doc_hits": 703
+    },
+    {
+      "keyword": "steel",
+      "aliases": [
+        "steel",
+        "steels"
+      ],
+      "historical_base_rate": 0.19688,
+      "recency_weighted_base_rate": 0.215884,
+      "train_doc_hits": 530
+    },
+    {
+      "keyword": "vicious",
+      "aliases": [
+        "vicious"
+      ],
+      "historical_base_rate": 0.17682,
+      "recency_weighted_base_rate": 0.214712,
+      "train_doc_hits": 476
+    },
+    {
+      "keyword": "farmers",
+      "aliases": [
+        "farmer",
+        "farmers",
+        "farming"
+      ],
+      "historical_base_rate": 0.21211,
+      "recency_weighted_base_rate": 0.214219,
+      "train_doc_hits": 571
+    },
+    {
+      "keyword": "rebuilt",
+      "aliases": [
+        "rebuilt"
+      ],
+      "historical_base_rate": 0.184621,
+      "recency_weighted_base_rate": 0.21406,
+      "train_doc_hits": 497
+    },
+    {
+      "keyword": "calls",
+      "aliases": [
+        "calls"
+      ],
+      "historical_base_rate": 0.206166,
+      "recency_weighted_base_rate": 0.213383,
+      "train_doc_hits": 555
+    },
+    {
+      "keyword": "steve",
+      "aliases": [
+        "steve"
+      ],
+      "historical_base_rate": 0.188336,
+      "recency_weighted_base_rate": 0.212409,
+      "train_doc_hits": 507
+    },
+    {
+      "keyword": "oval",
+      "aliases": [
+        "oval"
+      ],
+      "historical_base_rate": 0.149703,
+      "recency_weighted_base_rate": 0.212408,
+      "train_doc_hits": 403
+    },
+    {
+      "keyword": "fully",
+      "aliases": [
+        "fully"
+      ],
+      "historical_base_rate": 0.18685,
+      "recency_weighted_base_rate": 0.212401,
+      "train_doc_hits": 503
+    },
+    {
+      "keyword": "wealthy",
+      "aliases": [
+        "wealthy"
+      ],
+      "historical_base_rate": 0.197251,
+      "recency_weighted_base_rate": 0.212171,
+      "train_doc_hits": 531
+    },
+    {
+      "keyword": "named",
+      "aliases": [
+        "named"
+      ],
+      "historical_base_rate": 0.166419,
+      "recency_weighted_base_rate": 0.211401,
+      "train_doc_hits": 448
+    },
+    {
+      "keyword": "among",
+      "aliases": [
+        "among"
+      ],
+      "historical_base_rate": 0.200223,
+      "recency_weighted_base_rate": 0.210563,
+      "train_doc_hits": 539
+    },
+    {
+      "keyword": "brilliant",
+      "aliases": [
+        "brilliant"
+      ],
+      "historical_base_rate": 0.173105,
+      "recency_weighted_base_rate": 0.209858,
+      "train_doc_hits": 466
+    },
+    {
+      "keyword": "someplace",
+      "aliases": [
+        "someplace"
+      ],
+      "historical_base_rate": 0.182021,
+      "recency_weighted_base_rate": 0.209766,
+      "train_doc_hits": 490
+    },
+    {
+      "keyword": "throughout",
+      "aliases": [
+        "throughout"
+      ],
+      "historical_base_rate": 0.194651,
+      "recency_weighted_base_rate": 0.208987,
+      "train_doc_hits": 524
+    },
+    {
+      "keyword": "violent",
+      "aliases": [
+        "violent"
+      ],
+      "historical_base_rate": 0.173848,
+      "recency_weighted_base_rate": 0.208198,
+      "train_doc_hits": 468
+    },
+    {
+      "keyword": "ultimately",
+      "aliases": [
+        "ultimately"
+      ],
+      "historical_base_rate": 0.182764,
+      "recency_weighted_base_rate": 0.20811,
+      "train_doc_hits": 492
+    },
+    {
+      "keyword": "planes",
+      "aliases": [
+        "planes"
+      ],
+      "historical_base_rate": 0.182021,
+      "recency_weighted_base_rate": 0.207573,
+      "train_doc_hits": 490
+    },
+    {
+      "keyword": "crooked",
+      "aliases": [
+        "crooked"
+      ],
+      "historical_base_rate": 0.184621,
+      "recency_weighted_base_rate": 0.207346,
+      "train_doc_hits": 497
+    },
+    {
+      "keyword": "pennsylvania",
+      "aliases": [
+        "pennsylvania"
+      ],
+      "historical_base_rate": 0.222883,
+      "recency_weighted_base_rate": 0.207152,
+      "train_doc_hits": 600
+    },
+    {
+      "keyword": "easier",
+      "aliases": [
+        "easier"
+      ],
+      "historical_base_rate": 0.191308,
+      "recency_weighted_base_rate": 0.206751,
+      "train_doc_hits": 515
+    },
+    {
+      "keyword": "ice",
+      "aliases": [
+        "ice",
+        "ices"
+      ],
+      "historical_base_rate": 0.178678,
+      "recency_weighted_base_rate": 0.206026,
+      "train_doc_hits": 481
+    },
+    {
+      "keyword": "protection",
+      "aliases": [
+        "protection",
+        "protections"
+      ],
+      "historical_base_rate": 0.175706,
+      "recency_weighted_base_rate": 0.204856,
+      "train_doc_hits": 473
+    },
+    {
+      "keyword": "rough",
+      "aliases": [
+        "rough"
+      ],
+      "historical_base_rate": 0.171991,
+      "recency_weighted_base_rate": 0.204393,
+      "train_doc_hits": 463
+    },
+    {
+      "keyword": "surprised",
+      "aliases": [
+        "surprised"
+      ],
+      "historical_base_rate": 0.178678,
+      "recency_weighted_base_rate": 0.204313,
+      "train_doc_hits": 481
+    },
+    {
+      "keyword": "restore",
+      "aliases": [
+        "restore",
+        "restores"
+      ],
+      "historical_base_rate": 0.165676,
+      "recency_weighted_base_rate": 0.204166,
+      "train_doc_hits": 446
+    },
+    {
+      "keyword": "capital",
+      "aliases": [
+        "capital",
+        "capitals"
+      ],
+      "historical_base_rate": 0.161218,
+      "recency_weighted_base_rate": 0.203137,
+      "train_doc_hits": 434
+    },
+    {
+      "keyword": "patrol",
+      "aliases": [
+        "patrol",
+        "patrols"
+      ],
+      "historical_base_rate": 0.203938,
+      "recency_weighted_base_rate": 0.203035,
+      "train_doc_hits": 549
+    },
+    {
+      "keyword": "subject",
+      "aliases": [
+        "subject",
+        "subjects"
+      ],
+      "historical_base_rate": 0.188336,
+      "recency_weighted_base_rate": 0.202984,
+      "train_doc_hits": 507
+    },
+    {
+      "keyword": "child",
+      "aliases": [
+        "child"
+      ],
+      "historical_base_rate": 0.185736,
+      "recency_weighted_base_rate": 0.202769,
+      "train_doc_hits": 500
+    },
+    {
+      "keyword": "scott",
+      "aliases": [
+        "scott",
+        "scotts"
+      ],
+      "historical_base_rate": 0.160847,
+      "recency_weighted_base_rate": 0.202676,
+      "train_doc_hits": 433
+    },
+    {
+      "keyword": "guns",
+      "aliases": [
+        "gun",
+        "guns"
+      ],
+      "historical_base_rate": 0.183878,
+      "recency_weighted_base_rate": 0.202631,
+      "train_doc_hits": 495
+    },
+    {
+      "keyword": "none",
+      "aliases": [
+        "none"
+      ],
+      "historical_base_rate": 0.154532,
+      "recency_weighted_base_rate": 0.20144,
+      "train_doc_hits": 416
+    },
+    {
+      "keyword": "fired",
+      "aliases": [
+        "fired"
+      ],
+      "historical_base_rate": 0.168648,
+      "recency_weighted_base_rate": 0.200861,
+      "train_doc_hits": 454
+    },
+    {
+      "keyword": "correct",
+      "aliases": [
+        "correct"
+      ],
+      "historical_base_rate": 0.182764,
+      "recency_weighted_base_rate": 0.200125,
+      "train_doc_hits": 492
+    },
+    {
+      "keyword": "opinion",
+      "aliases": [
+        "opinion",
+        "opinions"
+      ],
+      "historical_base_rate": 0.177563,
+      "recency_weighted_base_rate": 0.20004,
+      "train_doc_hits": 478
+    },
+    {
+      "keyword": "texas",
+      "aliases": [
+        "texas"
+      ],
+      "historical_base_rate": 0.217682,
+      "recency_weighted_base_rate": 0.199621,
+      "train_doc_hits": 586
+    },
+    {
+      "keyword": "plenty",
+      "aliases": [
+        "plenty"
+      ],
+      "historical_base_rate": 0.200223,
+      "recency_weighted_base_rate": 0.199333,
+      "train_doc_hits": 539
+    },
+    {
+      "keyword": "opportunity",
+      "aliases": [
+        "opportunity"
+      ],
+      "historical_base_rate": 0.179421,
+      "recency_weighted_base_rate": 0.198605,
+      "train_doc_hits": 483
+    },
+    {
+      "keyword": "feeling",
+      "aliases": [
+        "feeling",
+        "feelings"
+      ],
+      "historical_base_rate": 0.183878,
+      "recency_weighted_base_rate": 0.197075,
+      "train_doc_hits": 495
+    },
+    {
+      "keyword": "funding",
+      "aliases": [
+        "funding",
+        "fundings"
+      ],
+      "historical_base_rate": 0.215453,
+      "recency_weighted_base_rate": 0.196879,
+      "train_doc_hits": 580
+    },
+    {
+      "keyword": "flag",
+      "aliases": [
+        "flag",
+        "flags"
+      ],
+      "historical_base_rate": 0.210253,
+      "recency_weighted_base_rate": 0.196381,
+      "train_doc_hits": 566
+    },
+    {
+      "keyword": "mental institutions",
+      "aliases": [
+        "mental institutions"
+      ],
+      "historical_base_rate": 0.080609,
+      "recency_weighted_base_rate": 0.196307,
+      "train_doc_hits": 217
+    },
+    {
+      "keyword": "red",
+      "aliases": [
+        "red",
+        "reds"
+      ],
+      "historical_base_rate": 0.171248,
+      "recency_weighted_base_rate": 0.196306,
+      "train_doc_hits": 461
+    },
+    {
+      "keyword": "properly",
+      "aliases": [
+        "properly"
+      ],
+      "historical_base_rate": 0.170134,
+      "recency_weighted_base_rate": 0.196192,
+      "train_doc_hits": 458
+    },
+    {
+      "keyword": "endorsed",
+      "aliases": [
+        "endorsed"
+      ],
+      "historical_base_rate": 0.182764,
+      "recency_weighted_base_rate": 0.195688,
+      "train_doc_hits": 492
+    },
+    {
+      "keyword": "addition",
+      "aliases": [
+        "addition",
+        "additions"
+      ],
+      "historical_base_rate": 0.16679,
+      "recency_weighted_base_rate": 0.194859,
+      "train_doc_hits": 449
+    },
+    {
+      "keyword": "defeat",
+      "aliases": [
+        "defeat",
+        "defeats"
+      ],
+      "historical_base_rate": 0.170505,
+      "recency_weighted_base_rate": 0.194216,
+      "train_doc_hits": 459
+    },
+    {
+      "keyword": "debate",
+      "aliases": [
+        "debate",
+        "debates"
+      ],
+      "historical_base_rate": 0.208395,
+      "recency_weighted_base_rate": 0.19251,
+      "train_doc_hits": 561
+    },
+    {
+      "keyword": "fairness",
+      "aliases": [
+        "fairness"
+      ],
+      "historical_base_rate": 0.201709,
+      "recency_weighted_base_rate": 0.191952,
+      "train_doc_hits": 543
+    },
+    {
+      "keyword": "plus",
+      "aliases": [
+        "plus"
+      ],
+      "historical_base_rate": 0.170505,
+      "recency_weighted_base_rate": 0.191356,
+      "train_doc_hits": 459
+    },
+    {
+      "keyword": "rapidly",
+      "aliases": [
+        "rapidly"
+      ],
+      "historical_base_rate": 0.173848,
+      "recency_weighted_base_rate": 0.191227,
+      "train_doc_hits": 468
+    },
+    {
+      "keyword": "virtually",
+      "aliases": [
+        "virtually"
+      ],
+      "historical_base_rate": 0.160475,
+      "recency_weighted_base_rate": 0.189993,
+      "train_doc_hits": 432
+    },
+    {
+      "keyword": "includes",
+      "aliases": [
+        "includes"
+      ],
+      "historical_base_rate": 0.187593,
+      "recency_weighted_base_rate": 0.189835,
+      "train_doc_hits": 505
+    },
+    {
+      "keyword": "representatives",
+      "aliases": [
+        "representatives"
+      ],
+      "historical_base_rate": 0.18685,
+      "recency_weighted_base_rate": 0.189363,
+      "train_doc_hits": 503
+    },
+    {
+      "keyword": "brave",
+      "aliases": [
+        "brave",
+        "braves"
+      ],
+      "historical_base_rate": 0.185736,
+      "recency_weighted_base_rate": 0.189106,
+      "train_doc_hits": 500
+    },
+    {
+      "keyword": "forces",
+      "aliases": [
+        "forces"
+      ],
+      "historical_base_rate": 0.17422,
+      "recency_weighted_base_rate": 0.188826,
+      "train_doc_hits": 469
+    },
+    {
+      "keyword": "exciting",
+      "aliases": [
+        "exciting"
+      ],
+      "historical_base_rate": 0.178678,
+      "recency_weighted_base_rate": 0.188688,
+      "train_doc_hits": 481
+    },
+    {
+      "keyword": "notice",
+      "aliases": [
+        "notice",
+        "notices"
+      ],
+      "historical_base_rate": 0.177935,
+      "recency_weighted_base_rate": 0.187452,
+      "train_doc_hits": 479
+    },
+    {
+      "keyword": "courage",
+      "aliases": [
+        "courage"
+      ],
+      "historical_base_rate": 0.173105,
+      "recency_weighted_base_rate": 0.187413,
+      "train_doc_hits": 466
+    },
+    {
+      "keyword": "fun",
+      "aliases": [
+        "fun"
+      ],
+      "historical_base_rate": 0.174963,
+      "recency_weighted_base_rate": 0.18657,
+      "train_doc_hits": 471
+    },
+    {
+      "keyword": "talented",
+      "aliases": [
+        "talented"
+      ],
+      "historical_base_rate": 0.164562,
+      "recency_weighted_base_rate": 0.186281,
+      "train_doc_hits": 443
+    },
+    {
+      "keyword": "fairly",
+      "aliases": [
+        "fairly"
+      ],
+      "historical_base_rate": 0.180163,
+      "recency_weighted_base_rate": 0.185333,
+      "train_doc_hits": 485
+    },
+    {
+      "keyword": "hispanic",
+      "aliases": [
+        "hispanic",
+        "hispanics"
+      ],
+      "historical_base_rate": 0.235141,
+      "recency_weighted_base_rate": 0.185171,
+      "train_doc_hits": 633
+    },
+    {
+      "keyword": "senators",
+      "aliases": [
+        "senators"
+      ],
+      "historical_base_rate": 0.180906,
+      "recency_weighted_base_rate": 0.184634,
+      "train_doc_hits": 487
+    },
+    {
+      "keyword": "drug dealers",
+      "aliases": [
+        "drug dealers"
+      ],
+      "historical_base_rate": 0.106241,
+      "recency_weighted_base_rate": 0.182181,
+      "train_doc_hits": 286
+    },
+    {
+      "keyword": "disgrace",
+      "aliases": [
+        "disgrace",
+        "disgraces"
+      ],
+      "historical_base_rate": 0.189822,
+      "recency_weighted_base_rate": 0.182126,
+      "train_doc_hits": 511
+    },
+    {
+      "keyword": "fortune",
+      "aliases": [
+        "fortune",
+        "fortunes"
+      ],
+      "historical_base_rate": 0.185736,
+      "recency_weighted_base_rate": 0.180246,
+      "train_doc_hits": 500
+    },
+    {
+      "keyword": "seriously",
+      "aliases": [
+        "seriously"
+      ],
+      "historical_base_rate": 0.179049,
+      "recency_weighted_base_rate": 0.180223,
+      "train_doc_hits": 482
+    },
+    {
+      "keyword": "clinton",
+      "aliases": [
+        "clinton",
+        "clintons"
+      ],
+      "historical_base_rate": 0.221025,
+      "recency_weighted_base_rate": 0.17982,
+      "train_doc_hits": 595
+    },
+    {
+      "keyword": "tougher",
+      "aliases": [
+        "tougher"
+      ],
+      "historical_base_rate": 0.168648,
+      "recency_weighted_base_rate": 0.177119,
+      "train_doc_hits": 454
+    },
+    {
+      "keyword": "iowa",
+      "aliases": [
+        "iowa"
+      ],
+      "historical_base_rate": 0.167533,
+      "recency_weighted_base_rate": 0.176841,
+      "train_doc_hits": 451
+    },
+    {
+      "keyword": "veterans",
+      "aliases": [
+        "veteran",
+        "veterans"
+      ],
+      "historical_base_rate": 0.225111,
+      "recency_weighted_base_rate": 0.176714,
+      "train_doc_hits": 606
+    },
+    {
+      "keyword": "release",
+      "aliases": [
+        "release",
+        "releases"
+      ],
+      "historical_base_rate": 0.170505,
+      "recency_weighted_base_rate": 0.176011,
+      "train_doc_hits": 459
+    },
+    {
+      "keyword": "michigan",
+      "aliases": [
+        "michigan"
+      ],
+      "historical_base_rate": 0.188336,
+      "recency_weighted_base_rate": 0.175596,
+      "train_doc_hits": 507
+    },
+    {
+      "keyword": "angry",
+      "aliases": [
+        "angry"
+      ],
+      "historical_base_rate": 0.170134,
+      "recency_weighted_base_rate": 0.173465,
+      "train_doc_hits": 458
+    },
+    {
+      "keyword": "positive",
+      "aliases": [
+        "positive",
+        "positives"
+      ],
+      "historical_base_rate": 0.186107,
+      "recency_weighted_base_rate": 0.1729,
+      "train_doc_hits": 501
+    },
+    {
+      "keyword": "ensure",
+      "aliases": [
+        "ensure",
+        "ensures"
+      ],
+      "historical_base_rate": 0.188707,
+      "recency_weighted_base_rate": 0.172664,
+      "train_doc_hits": 508
+    },
+    {
+      "keyword": "forever",
+      "aliases": [
+        "forever"
+      ],
+      "historical_base_rate": 0.180906,
+      "recency_weighted_base_rate": 0.171449,
+      "train_doc_hits": 487
+    },
+    {
+      "keyword": "learned",
+      "aliases": [
+        "learned"
+      ],
+      "historical_base_rate": 0.173105,
+      "recency_weighted_base_rate": 0.171102,
+      "train_doc_hits": 466
+    },
+    {
+      "keyword": "tens",
+      "aliases": [
+        "tens"
+      ],
+      "historical_base_rate": 0.179049,
+      "recency_weighted_base_rate": 0.167736,
+      "train_doc_hits": 482
+    },
+    {
+      "keyword": "ohio",
+      "aliases": [
+        "ohio",
+        "ohios"
+      ],
+      "historical_base_rate": 0.20208,
+      "recency_weighted_base_rate": 0.166597,
+      "train_doc_hits": 544
+    },
+    {
+      "keyword": "prosperity",
+      "aliases": [
+        "prosperity"
+      ],
+      "historical_base_rate": 0.17682,
+      "recency_weighted_base_rate": 0.164518,
+      "train_doc_hits": 476
+    },
+    {
+      "keyword": "african",
+      "aliases": [
+        "african",
+        "africans"
+      ],
+      "historical_base_rate": 0.22214,
+      "recency_weighted_base_rate": 0.163475,
+      "train_doc_hits": 598
+    },
+    {
+      "keyword": "hospitals",
+      "aliases": [
+        "hospital",
+        "hospitals"
+      ],
+      "historical_base_rate": 0.186107,
+      "recency_weighted_base_rate": 0.161244,
+      "train_doc_hits": 501
+    },
+    {
+      "keyword": "heroes",
+      "aliases": [
+        "heroes"
+      ],
+      "historical_base_rate": 0.180163,
+      "recency_weighted_base_rate": 0.159989,
+      "train_doc_hits": 485
+    },
+    {
+      "keyword": "nafta",
+      "aliases": [
+        "nafta"
+      ],
+      "historical_base_rate": 0.212853,
+      "recency_weighted_base_rate": 0.159591,
+      "train_doc_hits": 573
+    },
+    {
+      "keyword": "hillary clinton",
+      "aliases": [
+        "hillary clinton"
+      ],
+      "historical_base_rate": 0.191308,
+      "recency_weighted_base_rate": 0.152605,
+      "train_doc_hits": 515
+    },
+    {
+      "keyword": "unemployment",
+      "aliases": [
+        "unemployment",
+        "unemployments"
+      ],
+      "historical_base_rate": 0.225483,
+      "recency_weighted_base_rate": 0.147668,
+      "train_doc_hits": 607
+    },
+    {
+      "keyword": "los angeles",
+      "aliases": [
+        "los angeles"
+      ],
+      "historical_base_rate": 0.102526,
+      "recency_weighted_base_rate": 0.135319,
+      "train_doc_hits": 276
+    },
+    {
+      "keyword": "obamacare",
+      "aliases": [
+        "obamacare"
+      ],
+      "historical_base_rate": 0.206166,
+      "recency_weighted_base_rate": 0.127031,
+      "train_doc_hits": 555
+    },
+    {
+      "keyword": "ronald reagan",
+      "aliases": [
+        "ronald reagan"
+      ],
+      "historical_base_rate": 0.118871,
+      "recency_weighted_base_rate": 0.125929,
+      "train_doc_hits": 320
+    },
+    {
+      "keyword": "european union",
+      "aliases": [
+        "european union"
+      ],
+      "historical_base_rate": 0.077637,
+      "recency_weighted_base_rate": 0.113244,
+      "train_doc_hits": 209
+    },
+    {
+      "keyword": "insane asylums",
+      "aliases": [
+        "insane asylums"
+      ],
+      "historical_base_rate": 0.046805,
+      "recency_weighted_base_rate": 0.11316,
+      "train_doc_hits": 126
+    },
+    {
+      "keyword": "san francisco",
+      "aliases": [
+        "san francisco"
+      ],
+      "historical_base_rate": 0.102155,
+      "recency_weighted_base_rate": 0.112611,
+      "train_doc_hits": 275
+    },
+    {
+      "keyword": "liquid gold",
+      "aliases": [
+        "liquid gold"
+      ],
+      "historical_base_rate": 0.053492,
+      "recency_weighted_base_rate": 0.110424,
+      "train_doc_hits": 144
+    },
+    {
+      "keyword": "nancy pelosi",
+      "aliases": [
+        "nancy pelosi"
+      ],
+      "historical_base_rate": 0.118499,
+      "recency_weighted_base_rate": 0.110313,
+      "train_doc_hits": 319
+    },
+    {
+      "keyword": "baby drill",
+      "aliases": [
+        "baby drill"
+      ],
+      "historical_base_rate": 0.047548,
+      "recency_weighted_base_rate": 0.109598,
+      "train_doc_hits": 128
+    },
+    {
+      "keyword": "drill baby",
+      "aliases": [
+        "drill baby"
+      ],
+      "historical_base_rate": 0.047548,
+      "recency_weighted_base_rate": 0.109598,
+      "train_doc_hits": 128
+    },
+    {
+      "keyword": "grossly incompetent",
+      "aliases": [
+        "grossly incompetent"
+      ],
+      "historical_base_rate": 0.06055,
+      "recency_weighted_base_rate": 0.107219,
+      "train_doc_hits": 163
+    },
+    {
+      "keyword": "politically correct",
+      "aliases": [
+        "politically correct"
+      ],
+      "historical_base_rate": 0.091382,
+      "recency_weighted_base_rate": 0.105064,
+      "train_doc_hits": 246
+    },
+    {
+      "keyword": "tom homan",
+      "aliases": [
+        "tom homan"
+      ],
+      "historical_base_rate": 0.043091,
+      "recency_weighted_base_rate": 0.102148,
+      "train_doc_hits": 116
+    },
+    {
+      "keyword": "transgender insanity",
+      "aliases": [
+        "transgender insanity"
+      ],
+      "historical_base_rate": 0.043091,
+      "recency_weighted_base_rate": 0.094624,
+      "train_doc_hits": 116
+    },
+    {
+      "keyword": "bernie sanders",
+      "aliases": [
+        "bernie sanders"
+      ],
+      "historical_base_rate": 0.10847,
+      "recency_weighted_base_rate": 0.093612,
+      "train_doc_hits": 292
+    },
+    {
+      "keyword": "kim jong",
+      "aliases": [
+        "kim jong"
+      ],
+      "historical_base_rate": 0.07578,
+      "recency_weighted_base_rate": 0.081333,
+      "train_doc_hits": 204
+    },
+    {
+      "keyword": "radical islamic",
+      "aliases": [
+        "radical islamic"
+      ],
+      "historical_base_rate": 0.110698,
+      "recency_weighted_base_rate": 0.078374,
+      "train_doc_hits": 298
+    },
+    {
+      "keyword": "barack hussein",
+      "aliases": [
+        "barack hussein"
+      ],
+      "historical_base_rate": 0.047548,
+      "recency_weighted_base_rate": 0.077479,
+      "train_doc_hits": 128
+    },
+    {
+      "keyword": "abraham lincoln",
+      "aliases": [
+        "abraham lincoln"
+      ],
+      "historical_base_rate": 0.067979,
+      "recency_weighted_base_rate": 0.073327,
+      "train_doc_hits": 183
+    },
+    {
+      "keyword": "marco rubio",
+      "aliases": [
+        "marco rubio"
+      ],
+      "historical_base_rate": 0.047177,
+      "recency_weighted_base_rate": 0.070413,
+      "train_doc_hits": 127
+    },
+    {
+      "keyword": "armed forces",
+      "aliases": [
+        "armed forces"
+      ],
+      "historical_base_rate": 0.078752,
+      "recency_weighted_base_rate": 0.067399,
+      "train_doc_hits": 212
+    },
+    {
+      "keyword": "jimmy carter",
+      "aliases": [
+        "jimmy carter"
+      ],
+      "historical_base_rate": 0.034175,
+      "recency_weighted_base_rate": 0.066696,
+      "train_doc_hits": 92
+    },
+    {
+      "keyword": "kamala harris",
+      "aliases": [
+        "kamala harris"
+      ],
+      "historical_base_rate": 0.032689,
+      "recency_weighted_base_rate": 0.065645,
+      "train_doc_hits": 88
+    },
+    {
+      "keyword": "witch hunt",
+      "aliases": [
+        "witch hunt"
+      ],
+      "historical_base_rate": 0.069465,
+      "recency_weighted_base_rate": 0.061986,
+      "train_doc_hits": 187
+    },
+    {
+      "keyword": "trans pacific",
+      "aliases": [
+        "trans pacific"
+      ],
+      "historical_base_rate": 0.076152,
+      "recency_weighted_base_rate": 0.050307,
+      "train_doc_hits": 205
+    },
+    {
+      "keyword": "ted cruz",
+      "aliases": [
+        "ted cruz"
+      ],
+      "historical_base_rate": 0.065007,
+      "recency_weighted_base_rate": 0.043201,
+      "train_doc_hits": 175
+    },
+    {
+      "keyword": "ben carson",
+      "aliases": [
+        "ben carson"
+      ],
+      "historical_base_rate": 0.064636,
+      "recency_weighted_base_rate": 0.038373,
+      "train_doc_hits": 174
+    },
+    {
+      "keyword": "terminally ill",
+      "aliases": [
+        "terminally ill"
+      ],
+      "historical_base_rate": 0.040862,
+      "recency_weighted_base_rate": 0.036107,
+      "train_doc_hits": 110
+    },
+    {
+      "keyword": "golan heights",
+      "aliases": [
+        "golan heights"
+      ],
+      "historical_base_rate": 0.041233,
+      "recency_weighted_base_rate": 0.034682,
+      "train_doc_hits": 111
+    },
+    {
+      "keyword": "carl icahn",
+      "aliases": [
+        "carl icahn"
+      ],
+      "historical_base_rate": 0.055721,
+      "recency_weighted_base_rate": 0.029725,
+      "train_doc_hits": 150
+    }
+  ]
+}

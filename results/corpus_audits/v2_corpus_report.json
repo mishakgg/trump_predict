@@ -1,0 +1,86 @@
+{
+  "version": "v2",
+  "strict_prior_day_posts": true,
+  "lookback_hours": 168,
+  "max_posts": 20,
+  "app_raw_loaded": 169,
+  "dedup_stats": {
+    "input_count": 3286,
+    "kept_count": 3177,
+    "dropped_count": 109,
+    "dropped_by_pair": {
+      "kept:govinfo_dcpd__dropped:app": 109
+    }
+  },
+  "excluded_buffer_count": 20,
+  "twitter_daily_bundles_train": 1990,
+  "twitter_daily_words": 563315,
+  "counts_by_split": {
+    "train": 4741,
+    "val": 107,
+    "test_prospective": 299
+  },
+  "avg_speech_context_posts": {
+    "train": 19.78,
+    "val": 20.0,
+    "test_prospective": 20.0
+  },
+  "source_counts_by_split": {
+    "train": {
+      "trump_chronos": 690,
+      "govinfo_dcpd": 2002,
+      "app": 59,
+      "twitter_daily": 1990
+    },
+    "val": {
+      "govinfo_dcpd": 106,
+      "app": 1
+    },
+    "test_prospective": {
+      "govinfo_dcpd": 299
+    }
+  },
+  "genre_counts_by_split": {
+    "train": {
+      "RALLY": 710,
+      "SPEECH": 35,
+      "REMARKS": 1530,
+      "INTERVIEW": 64,
+      "PRESS_CONF": 148,
+      "OTHER": 5,
+      "GAGGLE": 257,
+      "DEBATE": 2,
+      "TWITTER_DAILY": 1990
+    },
+    "val": {
+      "GAGGLE": 22,
+      "RALLY": 4,
+      "REMARKS": 75,
+      "SPEECH": 1,
+      "PRESS_CONF": 4,
+      "INTERVIEW": 1
+    },
+    "test_prospective": {
+      "REMARKS": 176,
+      "GAGGLE": 71,
+      "PRESS_CONF": 5,
+      "SPEECH": 6,
+      "RALLY": 41
+    }
+  },
+  "trump_words_by_split": {
+    "train": 11979575,
+    "val": 453031,
+    "test_prospective": 1236773
+  },
+  "approx_trump_tokens_by_split": {
+    "train": 15932835,
+    "val": 602531,
+    "test_prospective": 1644908
+  },
+  "output_sizes_mb": {
+    "sft_train_v2.jsonl": 161.3,
+    "sft_val_v2.jsonl": 6.82,
+    "eval_prospective_v2.jsonl": 17.96
+  }
+}

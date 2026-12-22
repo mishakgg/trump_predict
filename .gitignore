@@ -1,0 +1,29 @@
+# Python / caches / build
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+.venv/
+venv/
+
+# Secrets & environment (NEVER commit API keys or tokens)
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Multi-GB raw & intermediate caches (reproducible via src/slf/data/)
+data/raw/
+data/processed/*.jsonl
+data/processed/*.parquet
+data/rl_pilot/
+data/rl_v2/
+*.sqlite
+*.sqlite-journal
+*.zip
+*.log
