@@ -47,8 +47,21 @@ First attempt (`--kl-beta 0.02`, lost to a Colab disconnect after step 30). Befo
 on val_late and 0.2702 on test, worse than mention rates. By step 30 the reward spread within a group had
 fallen from 0.42 to 0.015 and KL to SFT had risen to 4.2 nats: the policy was collapsing to near-identical answers.
 
-Second attempt (`--kl-beta 0.1`, `--adv-floor 0.1`) started 2026-12-23 08:40 UTC from the "RL pilots" cell in
-`00_setup_and_diagnostic.ipynb`. These settings were chosen from the training log, not from held-out scores.
+Second attempt (`--kl-beta 0.1`, `--adv-floor 0.1`, 120 steps, one seed), finished 2026-12-23 12:11 UTC. Settings
+were chosen from the first training log, not from held-out scores. No collapse: reward spread stayed at 0.06-0.34, KL
+peaked at 3.4 nats and ended at 1.6.
+
+| Method | val_late Brier | test Brier | test gain vs rates [95% CI] | test PR-AUC |
+|---|---|---|---|---|
+| Mention rates only | 0.2286 | 0.2323 | - | 0.685 |
+| Before GRPO | 0.2626 | 0.2674 | -0.0351 [-0.0552, -0.0152] | 0.640 |
+| After GRPO | 0.2530 | 0.2506 | -0.0183 [-0.0339, -0.0031] | 0.677 |
+| After GRPO + rates | 0.2309 | 0.2288 | +0.0035 [-0.0097, +0.0157] | 0.693 |
+| Supervised + rates (above) | 0.2285 | 0.2276 | +0.0047 [-0.008, +0.017] | 0.720 |
+
+GRPO improved the model on dev, val_late and test, but the result is still clearly worse than mention rates alone, and
+the supervised yes/no loss does better on both report sets for about a tenth of the training time. Combined with the rates, neither
+adds a detectable gain. The change from before to after GRPO has no paired CI yet.
 
 ## Fixed
 
