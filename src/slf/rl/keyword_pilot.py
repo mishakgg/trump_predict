@@ -386,6 +386,23 @@ def compare(rows: Sequence[Mapping[str, Any]], preds: Mapping[str, np.ndarray], 
     return out
 
 
+def load_saved_predictions(path: Path, sets: Mapping[str, Sequence[Mapping[str, Any]]],
+                           preds: Dict[str, Dict[str, np.ndarray]], run_key: str) -> None:
+    """Reuse forecasts written by an interrupted run with identical settings and rows."""
+    if not path.exists():
+        return
+    saved: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for r in read_jsonl(path):
+        if r.get("run") == run_key:
+            saved[r["set"]].append(r)
+    for k, rows in sets.items():
+        if [r["task_id"] for r in rows] != [r["task_id"] for r in saved[k]]:
+            continue
+        for tag in saved[k][0] if saved[k] else ():
+            if tag not in ("run", "set", "task_id", "doc_id", "label", "rates") and "+" not in tag:
+                preds[k][tag] = np.asarray([r[tag] for r in saved[k]])
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(message)s")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -438,8 +455,12 @@ def main() -> None:
         with (args.out_dir / f"{args.method}_predictions.jsonl").open("w", encoding="utf-8") as f:
             for k, rs in sets.items():
                 for i, r in enumerate(rs):
-                    f.write(json.dumps({"set": k, "task_id": r["task_id"], "doc_id": r["doc_id"], "label": r["label"],
+                    f.write(json.dumps({"run": run_key, "set": k, "task_id": r["task_id"], "doc_id": r["doc_id"], "label": r["label"],
                                         **{n: round(float(v[i]), 5) for n, v in preds[k].items()}}) + "\n")
+
+    ckpt_path = args.out_dir / f"{args.method}_ckpt.pt"
+    run_key = json.dumps({k: str(v) for k, v in vars(args).items() if k not in ("out_dir", "processed_dir")}, sort_keys=True)
+    load_saved_predictions(args.out_dir / f"{args.method}_predictions.jsonl", sets, preds, run_key)
 
     save()
     logger.info("rates only: %s", json.dumps({k: v["rates"] for k, v in report["results"].items()}))
@@ -455,17 +476,29 @@ def main() -> None:
 
     def add(tag: str, only: Sequence[str]) -> float:
         for k in only:
+            if tag in preds[k]:  # scored before a disconnect
+                continue
             preds[k][tag], parse = fc.predict(sets[k], args.eval_samples, args.max_new_tokens)
             logger.info("%s %s parse=%.3f brier=%.4f", tag, k, parse, float(np.mean((preds[k][tag] - y[k]) ** 2)))
-        save()
+            save()
         return float(np.mean((preds["dev"][tag] - y["dev"]) ** 2)) if "dev" in only else math.nan
 
     best = add("before", list(sets))
     best_step = 0
     rows = [r for r in rate_train]  # already spread over speeches; the first ones are used once each
     order = np.random.default_rng(args.seed + 1).permutation(len(rows))
-    t0 = time.time()
-    for step in range(1, args.steps + 1):
+    t0, start = time.time(), 0
+    if ckpt_path.exists():
+        ck = torch.load(ckpt_path, map_location=fc.device, weights_only=True)
+        if ck["run_key"] == run_key:
+            start, best, best_step = ck["step"], ck["best"], ck["best_step"]
+            report["log"] = json.loads(ck["log"])
+            with torch.no_grad():
+                for param, saved in zip(fc.trainable, ck["params"], strict=True):
+                    param.copy_(saved)
+            opt.load_state_dict(ck["opt"])
+            logger.info("Resumed after step %d", start)
+    for step in range(start + 1, args.steps + 1):
         for g in opt.param_groups:  # warm up over 10 steps, then decay linearly to 20%
             g["lr"] = args.lr * min(1.0, step / 10) * (1 - 0.8 * step / args.steps)
         batch = [rows[order[((step - 1) * args.rows_per_step + j) % len(rows)]] for j in range(args.rows_per_step)]
@@ -478,6 +511,11 @@ def main() -> None:
             if score < best:
                 best, best_step = score, step
                 fc.model.save_pretrained(str(args.out_dir / f"{args.method}_adapter"), selected_adapters=["kw"])
+        if step % 10 == 0 or step == args.steps:
+            tmp = ckpt_path.with_suffix(".tmp")
+            torch.save({"run_key": run_key, "step": step, "best": best, "best_step": best_step, "opt": opt.state_dict(),
+                        "log": json.dumps(report["log"]), "params": [p.detach() for p in fc.trainable]}, tmp)
+            tmp.replace(ckpt_path)  # a disconnect mid-write must not corrupt the last good one
     report["best_step"] = best_step
     # Report the LAST step too: picking the best of a few noisy dev scores is optimistic
     add("last", ["val_late", "test"])

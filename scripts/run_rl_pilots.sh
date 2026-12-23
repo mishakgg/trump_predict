@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# RL pilots on one L4, in order. Usage: run_rl_pilots.sh <project root on Drive>. Finished stages are skipped.
+# RL pilots on one L4, in order. Usage: run_rl_pilots.sh <project root on Drive>. Finished stages are skipped and
+# interrupted ones resume. Start it from a notebook CELL (`!bash ...`): Colab disconnects runtimes with no running cell.
 set -u
 R=$1; A=$R/outputs/checkpoints/v2_sft_qwen35_9b_base/best_adapter
 K=$R/data/keyword_rl; F=$R/data/rl_v2_fixed; M=Qwen/Qwen3.5-9B-Base
@@ -10,7 +11,7 @@ for method in bce grpo; do
   grep -q '"last+rates"' "$K/${method}_summary.json" 2>/dev/null && continue
   python -m slf.rl.keyword_pilot --method $method --steps 120 --eval-every 60 \
     --n-dev 160 --n-val-late 250 --n-test 300 \
-    --adapter-path "$A" --processed-dir "$R/data/processed" --out-dir "$K" > "$K/$method.log" 2>&1
+    --adapter-path "$A" --processed-dir "$R/data/processed" --out-dir "$K" >> "$K/$method.log" 2>&1
 done
 
 WS=$F/diagnostics/9b_base_train_ws

@@ -101,3 +101,22 @@ def test_sampling_cuts_right_after_the_answer(tmp_path) -> None:
     got = fc.sample(["hello"], 1, 30, 1.0)[0][0]
     assert got["prob"] == 0.75 and got["text"] == " ok PROB: 0.75"
     assert np.array(got["ids"][got["prompt_len"] :]).tolist() == [ord(c) for c in " ok PROB: 0.75"]
+
+
+def test_interrupted_run_reuses_only_matching_predictions(tmp_path) -> None:
+    import json
+
+    from slf.rl.keyword_pilot import load_saved_predictions
+
+    f = tmp_path / "p.jsonl"
+    f.write_text("".join(json.dumps({"run": "a", "set": "dev", "task_id": t, "label": 1, "rates": .1, "before": b, "last+rates": .5}) + "\n"
+                         for t, b in (("x", .3), ("y", .4))))
+    rows = {"dev": [{"task_id": "x"}, {"task_id": "y"}]}
+    preds = {"dev": {"rates": np.array([.9, .9])}}
+    load_saved_predictions(f, rows, preds, "other settings")
+    assert set(preds["dev"]) == {"rates"}
+    load_saved_predictions(f, rows, preds, "a")
+    assert preds["dev"]["before"].tolist() == [.3, .4] and set(preds["dev"]) == {"rates", "before"}
+    preds = {"dev": {}}
+    load_saved_predictions(f, {"dev": rows["dev"][::-1]}, preds, "a")
+    assert preds == {"dev": {}}
