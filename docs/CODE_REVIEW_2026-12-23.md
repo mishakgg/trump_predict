@@ -26,6 +26,22 @@ the code, effect size not measured. **Estimate** = calculated, not measured.
   no selector tested beats the plain SFT header. The best, 2 recent posts + 6 by embedding, gains +0.0003
   BPB over it, CI [-0.0014, +0.0019]. Selection among short snippets has little left to win.
 
+### Keyword pilot, supervised control (`rl/keyword_pilot.py --method bce`, 120 steps, 480 rows, one seed)
+
+Brier, lower is better. Same rows for every method.
+
+| Method | val_late (250 rows) | test (300 rows) |
+|---|---|---|
+| Mention rates only (no LLM) | 0.2286 | 0.2323 |
+| 9B SFT before training | 0.2423 | 0.2444 |
+| 9B after supervised training | 0.2305 | 0.2338 |
+| Trained 9B + mention rates | 0.2285 | 0.2276 |
+
+Nothing clearly beats the mention rates: the best combination gains 0.0047 on test, CI [-0.008, +0.017].
+Training raised test PR-AUC from 0.608 to 0.723 but made the model overconfident (ECE 0.068 to 0.122), and dev
+got worse (0.254 to 0.308). The GRPO arm has no result yet: Colab disconnected the runtime during its first
+evaluation because the queue ran from the terminal, not from a cell.
+
 ## Fixed
 
 | ID | Problem | Where | Confidence | Fix |
