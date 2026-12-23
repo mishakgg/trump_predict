@@ -26,6 +26,43 @@ the code, effect size not measured. **Estimate** = calculated, not measured.
   no selector tested beats the plain SFT header. The best, 2 recent posts + 6 by embedding, gains +0.0003
   BPB over it, CI [-0.0014, +0.0019]. Selection among short snippets has little left to win.
 
+### Keyword pilot, supervised control (`rl/keyword_pilot.py --method bce`, 120 steps, 480 rows, one seed)
+
+Brier, lower is better. Same rows for every method.
+
+| Method | val_late (250 rows) | test (300 rows) |
+|---|---|---|
+| Mention rates only (no LLM) | 0.2286 | 0.2323 |
+| 9B SFT before training | 0.2423 | 0.2444 |
+| 9B after supervised training | 0.2305 | 0.2338 |
+| Trained 9B + mention rates | 0.2285 | 0.2276 |
+
+Nothing clearly beats the mention rates: the best combination gains 0.0047 on test, CI [-0.008, +0.017].
+Training raised test PR-AUC from 0.608 to 0.723 but made the model overconfident (ECE 0.068 to 0.122), and dev
+got worse (0.254 to 0.308). 
+
+### Keyword pilot, GRPO
+
+First attempt (`--kl-beta 0.02`, lost to a Colab disconnect after step 30). Before training it scored Brier 0.2547
+on val_late and 0.2702 on test, worse than mention rates. By step 30 the reward spread within a group had
+fallen from 0.42 to 0.015 and KL to SFT had risen to 4.2 nats: the policy was collapsing to near-identical answers.
+
+Second attempt (`--kl-beta 0.1`, `--adv-floor 0.1`, 120 steps, one seed), finished 2026-12-23 12:11 UTC. Settings
+were chosen from the first training log, not from held-out scores. No collapse: reward spread stayed at 0.06-0.34, KL
+peaked at 3.4 nats and ended at 1.6.
+
+| Method | val_late Brier | test Brier | test gain vs rates [95% CI] | test PR-AUC |
+|---|---|---|---|---|
+| Mention rates only | 0.2286 | 0.2323 | - | 0.685 |
+| Before GRPO | 0.2626 | 0.2674 | -0.0351 [-0.0552, -0.0152] | 0.640 |
+| After GRPO | 0.2530 | 0.2506 | -0.0183 [-0.0339, -0.0031] | 0.677 |
+| After GRPO + rates | 0.2309 | 0.2288 | +0.0035 [-0.0097, +0.0157] | 0.693 |
+| Supervised + rates (above) | 0.2285 | 0.2276 | +0.0047 [-0.008, +0.017] | 0.720 |
+
+GRPO improved the model on dev, val_late and test, but the result is still clearly worse than mention rates alone, and
+the supervised yes/no loss does better on both report sets for about a tenth of the training time. Combined with the rates, neither
+adds a detectable gain. The change from before to after GRPO has no paired CI yet.
+
 ## Fixed
 
 | ID | Problem | Where | Confidence | Fix |
