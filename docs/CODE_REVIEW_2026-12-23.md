@@ -59,9 +59,31 @@ peaked at 3.4 nats and ended at 1.6.
 | After GRPO + rates | 0.2309 | 0.2288 | +0.0035 [-0.0097, +0.0157] | 0.693 |
 | Supervised + rates (above) | 0.2285 | 0.2276 | +0.0047 [-0.008, +0.017] | 0.720 |
 
-GRPO improved the model on dev, val_late and test, but the result is still clearly worse than mention rates alone, and
-the supervised yes/no loss does better on both report sets for about a tenth of the training time. Combined with the rates, neither
-adds a detectable gain. The change from before to after GRPO has no paired CI yet.
+Paired Brier changes [95% speech-bootstrap CI], positive is better:
+
+| Comparison | val_late | test |
+|---|---|---|
+| GRPO, before to after | +0.0096 [-0.0072, +0.0282] | +0.0168 [+0.0016, +0.0318] |
+| Supervised, before to after | +0.0118 [-0.0114, +0.0357] | +0.0106 [-0.0130, +0.0344] |
+| Supervised better than GRPO by | +0.0225 [-0.0013, +0.0453] | +0.0168 [-0.0046, +0.0415] |
+
+GRPO improved the model detectably on test only, and the result is still clearly worse than mention rates alone. The
+supervised loss scored better in both sets for about a tenth of the training time, but that difference is not
+conclusive. Combined with the rates, neither adds a detectable gain.
+
+### Context selector, hybrid GRPO on corrected data (`rl_v2_fixed/runs/V2_hybrid_2r6rl`)
+
+2 newest posts + 6 chosen, frozen 9B SFT, 576 state visits, one seed. Held-out speeches only, gain in BPB:
+
+| Checkpoint | BPB | Gain vs plain SFT header [95% CI] |
+|---|---|---|
+| Start | 0.71903 | +0.0004 [-0.0015, +0.0024] |
+| After supervised warm start | 0.71894 | +0.0005 [-0.0011, +0.0020] |
+| `best_val` (picked on val) | 0.71958 | -0.0001 [-0.0010, +0.0006] |
+| End of GRPO | 0.71994 | -0.0005 [-0.0014, +0.0003] |
+
+RL did not improve the selector, and no checkpoint beats the header the model gets for free. The gate fails. With the
+heuristic selectors above also at about zero, this line (short snippets, fixed pool) should stop.
 
 ## Fixed
 
