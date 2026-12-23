@@ -128,7 +128,7 @@ def pick_rows(rows: Sequence[Dict[str, Any]], n: int, seed: int) -> List[Dict[st
     return out
 
 
-def context_text(row: Mapping[str, Any], max_post_chars: int = 1500, prefix_words: int = 250) -> str:
+def context_text(row: Mapping[str, Any], max_post_chars: int = 900, prefix_words: int = 160) -> str:
     """Event metadata + NEWEST posts + the latest words of the speech."""
     header = str(row.get("context_header") or "").strip()
     meta, sep, posts = header.partition("[RECENT_POSTS]")
@@ -399,7 +399,7 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=120)
     p.add_argument("--rows-per-step", type=int, default=4)
     p.add_argument("--group-size", type=int, default=6)
-    p.add_argument("--micro-batch", type=int, default=12)
+    p.add_argument("--micro-batch", type=int, default=6)
     p.add_argument("--max-new-tokens", type=int, default=48)
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--kl-beta", type=float, default=0.02)
