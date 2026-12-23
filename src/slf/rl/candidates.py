@@ -155,7 +155,7 @@ class CandidatePoolBuilder:
         spoken = [
             dict(r)
             for r in speech_records
-            if str(r.get("genre", "")).upper() != "TWITTER_DAILY"
+            if not str(r.get("genre", "")).upper().endswith("_DAILY")
             and str(r.get("trump_text", "")).strip()
             and str(r.get("speech_date", "")).strip()
         ]
