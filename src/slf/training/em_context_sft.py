@@ -88,7 +88,7 @@ def build_em_multisource_sft_corpus(
     val_all = _read_jsonl(v2_corpus_dir / "sft_val_v2.jsonl")
     prosp_all = _read_jsonl(v2_corpus_dir / "eval_prospective_v2.jsonl")
 
-    all_spoken = [r for r in train_all + val_all + prosp_all if str(r.get("genre", "")).upper() != "TWITTER_DAILY"]
+    all_spoken = [r for r in train_all + val_all + prosp_all if not str(r.get("genre", "")).upper().endswith("_DAILY")]
     social_p = v2_corpus_dir / "social_enriched.parquet"
     social_df = pd.read_parquet(social_p if social_p.exists() else processed_dir / "social_clean.parquet")
     dcpd_df = pd.read_parquet(v2_corpus_dir / "dcpd_official_written.parquet")
@@ -103,7 +103,7 @@ def build_em_multisource_sft_corpus(
 
     def _rewrite_split(docs: Sequence[Dict[str, Any]], out_jsonl: Path, limit_spoken: Optional[int] = None) -> Dict[str, Any]:
         # Take most recent spoken docs when limiting for fast EM continuation (~1200 recent spoken docs = ~3h on L4)
-        spoken_docs = [d for d in docs if str(d.get("genre", "")).upper() != "TWITTER_DAILY"]
+        spoken_docs = [d for d in docs if not str(d.get("genre", "")).upper().endswith("_DAILY")]
         if limit_spoken is not None and len(spoken_docs) > limit_spoken:
             spoken_docs = sorted(spoken_docs, key=lambda r: str(r.get("speech_date") or ""))[-limit_spoken:]
 

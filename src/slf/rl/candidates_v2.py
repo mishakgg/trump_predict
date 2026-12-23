@@ -128,7 +128,7 @@ class CandidatePoolBuilderV2:
         spoken = [
             dict(r)
             for r in speech_records
-            if str(r.get("genre", "")).upper() != "TWITTER_DAILY"
+            if not str(r.get("genre", "")).upper().endswith("_DAILY")
             and str(r.get("trump_text", "")).strip()
             and str(r.get("speech_date", "")).strip()
         ]
@@ -432,7 +432,7 @@ def build_rl_v2_dataset(
     prosp_all = _read_jsonl(v2_corpus_dir / "eval_prospective_v2.jsonl")
     all_by_id: Dict[str, Dict[str, Any]] = {}
     for rec in train_all + val_all + prosp_all:
-        if str(rec.get("genre", "")).upper() != "TWITTER_DAILY":
+        if not str(rec.get("genre", "")).upper().endswith("_DAILY"):
             all_by_id[str(rec["doc_id"])] = rec
 
     # Keep the v1 eval & prospective SPEECHES, but re-cut their states with the current prompt format
@@ -451,7 +451,7 @@ def build_rl_v2_dataset(
     rng = random.Random(seed)
     train_spoken = [
         r for r in train_all
-        if str(r.get("genre", "")).upper() != "TWITTER_DAILY"
+        if not str(r.get("genre", "")).upper().endswith("_DAILY")
         and str(r["doc_id"]) not in preserved_eval_doc_ids
         and len(str(r.get("trump_text", "")).split()) >= 750
     ]

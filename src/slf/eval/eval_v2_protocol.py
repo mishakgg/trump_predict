@@ -178,6 +178,21 @@ def score_records(
     return out
 
 
+def _per_doc(results: Sequence[SpeechScoreResult]) -> List[List[Any]]:
+    """[doc_id, genre, bpb, scored bytes] per document, for paired comparisons between arms."""
+    return [[r.doc_id, r.genre, round(float(r.bpb), 6), int(r.scored_utf8_bytes)] for r in results if r.bpb is not None]
+
+
+def _fit_headers(records: Sequence[Mapping[str, Any]], tokenizer: Any, max_header_tokens: Optional[int]) -> List[Dict[str, Any]]:
+    """Trim each header the way training does (oldest posts first), so eval sees what training saw."""
+    from slf.header_budget import fit_header_to_budget
+
+    if not max_header_tokens:
+        return [dict(r) for r in records]
+    return [{**r, "context_header": fit_header_to_budget(tokenizer, str(r.get("context_header") or "").strip() + "\n\n",
+                                                          max_header_tokens).strip()} for r in records]
+
+
 def run_v2_eval_protocol(
     *,
     root: Path,
@@ -191,6 +206,8 @@ def run_v2_eval_protocol(
     include_prospective: bool = False,
     prospective_max_docs: int = 40,
     seed: int = 42,
+    with_header_only: bool = False,
+    max_header_tokens: Optional[int] = None,
 ) -> Dict[str, Any]:
     import torch
 
@@ -257,9 +274,17 @@ def run_v2_eval_protocol(
         },
         "arms": {},
     }
+    report["protocol"]["max_header_tokens"] = max_header_tokens
+    if out_path.exists():  # resume: keep arms already scored with the same protocol
+        old = json.loads(out_path.read_text(encoding="utf-8"))
+        if old.get("protocol") == report["protocol"]:
+            report["arms"] = old.get("arms", {})
 
     for spec in arm_specs:
         label, model_id, adapter_path = parse_arm_spec(spec)
+        if label in report["arms"]:
+            logger.info("Arm %s already scored, skipping", label)
+            continue
         t0 = time.perf_counter()
         logger.info("=== Evaluating arm=%s (%s, adapter=%s) ===", label, model_id, adapter_path)
         scorer = TorchReplayScorer(
@@ -278,10 +303,12 @@ def run_v2_eval_protocol(
         }
 
         # 1. Chronological validation set: WITH header & WITHOUT header
-        val_with = score_records(scorer, val_eval, include_context=True)
-        val_without = score_records(scorer, val_eval, include_context=False)
+        val_with = score_records(scorer, _fit_headers(val_eval, scorer.tokenizer, max_header_tokens), include_context=True)
         arm_out["val_with_header"] = _aggregate_by_genre(val_with)
-        arm_out["val_without_header"] = _aggregate_by_genre(val_without)
+        arm_out["per_doc"] = {"val_with_header": _per_doc(val_with)}
+        if not with_header_only:
+            val_without = score_records(scorer, val_eval, include_context=False)
+            arm_out["val_without_header"] = _aggregate_by_genre(val_without)
 
         # 2. Per-year contamination audit (without_header isolates pure text memorization!)
         if audit_buckets:
@@ -293,17 +320,19 @@ def run_v2_eval_protocol(
 
         # 3. Optional prospective test set (Step 6 only)
         if prosp_eval:
-            p_with = score_records(scorer, prosp_eval, include_context=True)
-            p_without = score_records(scorer, prosp_eval, include_context=False)
+            p_with = score_records(scorer, _fit_headers(prosp_eval, scorer.tokenizer, max_header_tokens), include_context=True)
             arm_out["prospective_with_header"] = _aggregate_by_genre(p_with)
-            arm_out["prospective_without_header"] = _aggregate_by_genre(p_without)
+            arm_out["per_doc"]["prospective_with_header"] = _per_doc(p_with)
+            if not with_header_only:
+                p_without = score_records(scorer, prosp_eval, include_context=False)
+                arm_out["prospective_without_header"] = _aggregate_by_genre(p_without)
 
         arm_out["elapsed_sec"] = round(time.perf_counter() - t0, 1)
         report["arms"][label] = arm_out
 
         # Summary log line
         vw = arm_out["val_with_header"]["OVERALL"]
-        vwo = arm_out["val_without_header"]["OVERALL"]
+        vwo = arm_out.get("val_without_header", {}).get("OVERALL") or {"bits_per_byte": float("nan"), "perplexity": float("nan")}
         vr = arm_out["val_with_header"].get("RALLY", {})
         logger.info(
             "Done %s in %.1fs | val_with BPB=%.5f (PPL=%.2f) | val_without BPB=%.5f (PPL=%.2f) | val_rally_with BPB=%s",
@@ -344,6 +373,8 @@ def main() -> None:
     p.add_argument("--include-prospective", action="store_true")
     p.add_argument("--prospective-max-docs", type=int, default=40)
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--with-header-only", action="store_true", help="Skip the no-header passes (half the time)")
+    p.add_argument("--max-header-tokens", type=int, default=None, help="Trim headers as training did (e.g. 1536)")
     args = p.parse_args()
 
     out_path = args.out if args.out.is_absolute() else (args.root / args.out)
@@ -359,6 +390,8 @@ def main() -> None:
         include_prospective=args.include_prospective,
         prospective_max_docs=args.prospective_max_docs,
         seed=args.seed,
+        with_header_only=args.with_header_only,
+        max_header_tokens=args.max_header_tokens,
     )
 
 
