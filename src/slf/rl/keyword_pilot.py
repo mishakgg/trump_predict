@@ -58,7 +58,9 @@ class MentionRates:
     def _said(self, terms: Tuple[str, ...]) -> np.ndarray:
         if terms not in self._hits:
             rx = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in terms) + r")\b")
-            self._hits[terms] = np.asarray([bool(rx.search(t)) for t in self.texts], dtype=np.float64)
+            self._hits[terms] = np.asarray(
+                [any(w in t for w in terms) and bool(rx.search(t)) for t in self.texts], dtype=np.float64
+            )  # the substring check is only there for speed
         return self._hits[terms]
 
     def __call__(self, row: Mapping[str, Any]) -> Dict[str, float]:
