@@ -11,6 +11,21 @@ during training, and real token counts.
 Confidence: **Ran** = reproduced by running code or read from a results file. **Read** = follows from
 the code, effect size not measured. **Estimate** = calculated, not measured.
 
+## Update: checked on the real corpus and an L4 (2026-12-23)
+
+- **F7 confirmed.** With the Qwen3.5 tokenizer, 97% of 2025 training headers and 94-100% of val headers
+  exceed 1,536 tokens. The old code dropped the newest 4.5 of 20 posts on average. The 9B adapter was
+  trained that way.
+- **O2 is real but small.** In the old val pools, 44 items broke the date rule, in 6 of 78 speeches.
+- **O21 is large for early tweets.** 51% of 2015 tweets and 14% of 2016 tweets in the corpus start with a
+  quoted `"@user`, so other people's words are trained as Trump's. After 2016 it is about 0%.
+- **Unused data.** About 12,700 Truth Social posts from 2022 to Oct 2025 (up to ~640k words) appear only in
+  headers, never as training targets. Factbase contributed 0 documents because its Hugging Face repo needs
+  approved access.
+- **O1 and O4 fixed (PR #5).** On rebuilt data (`data/rl_v2_fixed`), 40 held-out states, frozen 9B SFT:
+  no selector tested beats the plain SFT header. The best, 2 recent posts + 6 by embedding, gains +0.0003
+  BPB over it, CI [-0.0014, +0.0019]. Selection among short snippets has little left to win.
+
 ## Fixed
 
 | ID | Problem | Where | Confidence | Fix |
@@ -34,9 +49,9 @@ The 40-doc protocol does not truncate headers and is unaffected.
 
 | ID | Problem | Where | Confidence | Suggested fix |
 |---|---|---|---|---|
-| O1 | `rl_val_historical` comes from `sft_train_v2`, so the 9B was trained on those speeches. This covers all three era buckets in the gate. `rl_train` rewards have the same problem. | `rl/states.py` | Read | Hold them out of SFT, or gate only on speeches after 2025-10-31 |
+| ~~O1~~ (fixed, PR #5) | `rl_val_historical` comes from `sft_train_v2`, so the 9B was trained on those speeches. This covers all three era buckets in the gate. `rl_train` rewards have the same problem. | `rl/states.py` | Read | Hold them out of SFT, or gate only on speeches after 2025-10-31 |
 | O3b | News, White House and prior-speech source tags never appeared in SFT headers. This is what remains of O3 after PR #4. | `rl/reward.py` | Read | Train on such headers (EM stage) before relying on those sources |
-| O4 | No baseline uses the real SFT header size (up to 20 posts); only k=4 and k=8. | `rl/eval.py` | Read | Add `most_recent_k20` |
+| ~~O4~~ (fixed, PR #5) | No baseline uses the real SFT header size (up to 20 posts); only k=4 and k=8. | `rl/eval.py` | Read | Add `most_recent_k20` |
 | O5 | The singleton kill test is close to automatic: the most recent post is in the pool, so best minus recent is never negative. | `rl/reward.py` | Read | Choose the item on half of the target and score it on the other half |
 | O6 | The scorer shows the header only in the first 8K window; training repeats it in every window. Probably understates the header gain (~0.003 BPB). | `eval/replay.py`, `eval/eval_slice_head_to_head.py` | Read | Repeat the capped header per window, then re-score every model |
 | O7 | Next-word probes are lowercased with punctuation removed, unlike SFT data. | `baselines/frontier.py` | Ran | Cut the prefix from the raw text |
