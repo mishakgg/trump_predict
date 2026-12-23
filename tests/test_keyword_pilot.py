@@ -63,7 +63,7 @@ def test_training_moves_only_the_keyword_adapter(tmp_path, method) -> None:
     fc = KeywordForecaster(base, tok, str(tmp_path), method, max_len=300)
     before = {n: p.detach().clone() for n, p in fc.model.named_parameters()}
     opt = torch.optim.AdamW(fc.trainable, lr=1e-2)
-    args = argparse.Namespace(group_size=3, max_new_tokens=8, micro_batch=2, kl_beta=0.02)
+    args = argparse.Namespace(group_size=3, max_new_tokens=8, micro_batch=2, kl_beta=0.02, adv_floor=0.1)
     if method == "grpo":  # an untrained model never writes PROB, so script the samples
         ids = fc.encode(grpo_prompt(_row()))
         comps = [(" PROB: 0.9", 0.9), (" no PROB: 0.2", 0.2), (" hm", None)]

@@ -334,7 +334,7 @@ class KeywordForecaster:
                 rewards.append(rew.mean()); stds.append(rew.std()); parsed += [c["prob"] is not None for c in group]
                 comps += group
             # One scale for the whole batch, so rows where all samples agree stay quiet
-            scale = float(np.sqrt(np.mean([c["adv"] ** 2 for c in comps]))) + 0.02
+            scale = float(np.sqrt(np.mean([c["adv"] ** 2 for c in comps]))) + args.adv_floor
             comps.sort(key=lambda c: len(c["ids"]))
             chunks = [comps[i : i + args.micro_batch] for i in range(0, len(comps), args.micro_batch)]
             self.use_reference(); self.model.eval()
@@ -419,7 +419,9 @@ def main() -> None:
     p.add_argument("--micro-batch", type=int, default=6)
     p.add_argument("--max-new-tokens", type=int, default=48)
     p.add_argument("--lr", type=float, default=1e-4)
-    p.add_argument("--kl-beta", type=float, default=0.02)
+    p.add_argument("--kl-beta", type=float, default=0.1)
+    p.add_argument("--adv-floor", type=float, default=0.1,
+                   help="Added to the advantage scale, so near-identical samples are not blown up")
     p.add_argument("--eval-every", type=int, default=40)
     p.add_argument("--eval-samples", type=int, default=4)
     p.add_argument("--n-dev", type=int, default=200)
