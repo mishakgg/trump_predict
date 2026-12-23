@@ -67,10 +67,14 @@ def test_training_moves_only_the_keyword_adapter(tmp_path, method) -> None:
     if method == "grpo":  # an untrained model never writes PROB, so script the samples
         ids = fc.encode(grpo_prompt(_row()))
         comps = [(" PROB: 0.9", 0.9), (" no PROB: 0.2", 0.2), (" hm", None)]
-        fc.sample = lambda *a: [{"ids": ids + tok.encode(s), "prompt_len": len(ids), "prob": p} for s, p in comps]
+        group = [{"ids": ids + tok.encode(s), "prompt_len": len(ids), "prob": p} for s, p in comps]
+        real_sample = fc.sample
+        got = real_sample(["short", "a much longer prompt"], 2, 5, 1.0)
+        assert [len(g) for g in got] == [2, 2] and got[0][0]["ids"][:5] == fc.encode("short")
+        fc.sample = lambda prompts, *a: [[dict(c) for c in group] for _ in prompts]
         with torch.no_grad():
-            lp = [float(fc.completion_logprob(fc.sample(), 1.0)[0])]
-            solo = float(fc.completion_logprob(fc.sample()[:1], 1.0)[0])
+            lp = [float(fc.completion_logprob(group, 1.0)[0])]
+            solo = float(fc.completion_logprob(group[:1], 1.0)[0])
         assert lp[0] == pytest.approx(solo, abs=1e-3)  # padding does not change the score
     fc.train_step([_row(), _row(label=0)], opt, args)
     changed = {n for n, p in fc.model.named_parameters() if not torch.equal(p, before[n])}
@@ -94,6 +98,6 @@ def test_sampling_cuts_right_after_the_answer(tmp_path) -> None:
 
     fc = KeywordForecaster.__new__(KeywordForecaster)
     fc.tok, fc.model, fc.max_len, fc.device = Tok(), Model(), 50, "cpu"
-    got = fc.sample("hello", 1, 30, 1.0)[0]
+    got = fc.sample(["hello"], 1, 30, 1.0)[0][0]
     assert got["prob"] == 0.75 and got["text"] == " ok PROB: 0.75"
     assert np.array(got["ids"][got["prompt_len"] :]).tolist() == [ord(c) for c in " ok PROB: 0.75"]

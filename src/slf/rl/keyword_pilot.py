@@ -187,6 +187,7 @@ def brier_rewards(probs: Sequence[Optional[float]], y: float, unparsed: float = 
 class KeywordForecaster:
     """Frozen SFT adapter plus a small trainable `kw` LoRA stacked on top of it."""
 
+    eval_batch = 8
     TARGETS = ["q_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 
     def __init__(self, base: Any, tok: Any, sft_adapter: str, method: str, lora_r: int = 16, max_len: int = 1536) -> None:
@@ -215,33 +216,39 @@ class KeywordForecaster:
     def encode(self, prompt: str) -> List[int]:
         return self.tok.encode(prompt, add_special_tokens=False)[-self.max_len :]
 
-    def sample(self, prompt: str, n: int, max_new_tokens: int, temperature: float) -> List[Dict[str, Any]]:
-        """`n` completions of one prompt, each cut right after its answer (later tokens earn no credit)."""
+    def sample(self, prompts: Sequence[str], n: int, max_new_tokens: int, temperature: float) -> List[List[Dict[str, Any]]]:
+        """`n` completions per prompt, each cut right after its answer (later tokens earn no credit)."""
         import torch
         from transformers import StoppingCriteria, StoppingCriteriaList
 
-        ids = self.encode(prompt)
         tok = self.tok
+        enc = [self.encode(p) for p in prompts]
+        width = max(map(len, enc))
+        inp = torch.full((len(enc), width), int(tok.pad_token_id), device=self.device)
+        mask = torch.zeros_like(inp)
+        for i, ids in enumerate(enc):  # left padding, so every completion starts in the same column
+            inp[i, width - len(ids) :] = torch.tensor(ids, device=self.device)
+            mask[i, width - len(ids) :] = 1
 
         class AllAnswered(StoppingCriteria):
             def __call__(self, input_ids: Any, scores: Any, **kw: Any) -> bool:
-                return all(parse_prob(t[:-1])[0] is not None for t in tok.batch_decode(input_ids[:, len(ids) :]))
+                return all(parse_prob(t[:-1])[0] is not None for t in tok.batch_decode(input_ids[:, width:]))
 
-        inp = torch.tensor([ids], device=self.device)
         self.model.eval()
         with torch.no_grad():
             gen = self.model.generate(
-                input_ids=inp, attention_mask=torch.ones_like(inp), max_new_tokens=max_new_tokens, do_sample=True,
+                input_ids=inp, attention_mask=mask, max_new_tokens=max_new_tokens, do_sample=True,
                 temperature=temperature, top_p=1.0, top_k=0, num_return_sequences=n, pad_token_id=tok.pad_token_id,
                 stopping_criteria=StoppingCriteriaList([AllAnswered()]),
-            )[:, len(ids) :].tolist()
-        out = []
-        for comp in gen:
+            )[:, width:].tolist()
+        out: List[List[Dict[str, Any]]] = [[] for _ in enc]
+        for g, comp in enumerate(gen):
+            ids = enc[g // n]
             prob, end = parse_prob(tok.decode(comp))
             keep = len(comp)
             if prob is not None:  # shortest token prefix that contains the whole answer
                 keep = next(i for i in range(1, len(comp) + 1) if len(tok.decode(comp[:i])) >= end)
-            out.append({"ids": ids + comp[:keep], "prompt_len": len(ids), "prob": prob, "text": tok.decode(comp[:keep])})
+            out[g // n].append({"ids": ids + comp[:keep], "prompt_len": len(ids), "prob": prob, "text": tok.decode(comp[:keep])})
         return out
 
     def _pad(self, seqs: Sequence[Sequence[int]]) -> Tuple[Any, Any]:
@@ -288,18 +295,23 @@ class KeywordForecaster:
             with torch.no_grad():
                 return np.concatenate([torch.sigmoid(self.yes_margin(rows[i : i + 8])).cpu().numpy()
                                        for i in range(0, len(rows), 8)]), 1.0
-        ps, ok = [], 0
-        for r in rows:
-            got = [c["prob"] for c in self.sample(grpo_prompt(r), n_samples, max_new_tokens, 1.0)]
-            ok += sum(p is not None for p in got)
-            ps.append(float(np.mean([0.5 if p is None else p for p in got])))
-        return np.asarray(ps), ok / max(1, len(rows) * n_samples)
+        prompts = [grpo_prompt(r) for r in rows]
+        order = sorted(range(len(rows)), key=lambda i: len(prompts[i]))
+        ps, ok = np.zeros(len(rows)), 0
+        for s in range(0, len(rows), self.eval_batch):
+            idx = order[s : s + self.eval_batch]
+            for i, group in zip(idx, self.sample([prompts[i] for i in idx], n_samples, max_new_tokens, 1.0)):
+                got = [c["prob"] for c in group]
+                ok += sum(p is not None for p in got)
+                ps[i] = float(np.mean([0.5 if p is None else p for p in got]))
+        return ps, ok / max(1, len(rows) * n_samples)
 
     def train_step(self, rows: Sequence[Mapping[str, Any]], opt: Any, args: argparse.Namespace) -> Dict[str, float]:
         import torch
 
         opt.zero_grad(set_to_none=True)
         log: Dict[str, float] = {}
+        t_start = time.time()
         if self.method == "bce":
             self.model.train()
             losses = []
@@ -312,8 +324,10 @@ class KeywordForecaster:
         else:
             comps: List[Dict[str, Any]] = []
             rewards, stds, parsed = [], [], []
-            for r in rows:
-                group = self.sample(grpo_prompt(r), args.group_size, args.max_new_tokens, 1.0)
+            t0 = time.time()
+            groups = self.sample([grpo_prompt(r) for r in rows], args.group_size, args.max_new_tokens, 1.0)
+            log["gen_s"] = time.time() - t0
+            for r, group in zip(rows, groups):
                 rew = brier_rewards([c["prob"] for c in group], float(r["label"]))
                 for c, a in zip(group, rew - rew.mean()):
                     c["adv"] = float(a)
@@ -337,6 +351,7 @@ class KeywordForecaster:
             log.update(reward=float(np.mean(rewards)), group_std=float(np.mean(stds)), parse=float(np.mean(parsed)), kl=float(np.mean(kls)))
         log["grad_norm"] = float(torch.nn.utils.clip_grad_norm_(self.trainable, 1.0))
         opt.step()
+        log["step_s"] = time.time() - t_start
         return log
 
 
@@ -384,7 +399,7 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=120)
     p.add_argument("--rows-per-step", type=int, default=4)
     p.add_argument("--group-size", type=int, default=6)
-    p.add_argument("--micro-batch", type=int, default=4)
+    p.add_argument("--micro-batch", type=int, default=12)
     p.add_argument("--max-new-tokens", type=int, default=48)
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--kl-beta", type=float, default=0.02)
