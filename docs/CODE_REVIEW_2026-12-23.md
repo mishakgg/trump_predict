@@ -39,8 +39,16 @@ Brier, lower is better. Same rows for every method.
 
 Nothing clearly beats the mention rates: the best combination gains 0.0047 on test, CI [-0.008, +0.017].
 Training raised test PR-AUC from 0.608 to 0.723 but made the model overconfident (ECE 0.068 to 0.122), and dev
-got worse (0.254 to 0.308). The GRPO arm has no result yet: Colab disconnected the runtime during its first
-evaluation because the queue ran from the terminal, not from a cell.
+got worse (0.254 to 0.308). 
+
+### Keyword pilot, GRPO
+
+First attempt (`--kl-beta 0.02`, lost to a Colab disconnect after step 30). Before training it scored Brier 0.2547
+on val_late and 0.2702 on test, worse than mention rates. By step 30 the reward spread within a group had
+fallen from 0.42 to 0.015 and KL to SFT had risen to 4.2 nats: the policy was collapsing to near-identical answers.
+
+Second attempt (`--kl-beta 0.1`, `--adv-floor 0.1`) started 2026-12-23 08:40 UTC from the "RL pilots" cell in
+`00_setup_and_diagnostic.ipynb`. These settings were chosen from the training log, not from held-out scores.
 
 ## Fixed
 
