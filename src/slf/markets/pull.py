@@ -29,7 +29,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 GAMMA = "https://gamma-api.polymarket.com"
-CLOB = "https://clob.polymarket.com"
+PM_DATA = "https://data-api.polymarket.com/v2"
 KALSHI = "https://api.elections.kalshi.com/trade-api/v2"
 POLY_TAGS = ("mention-markets", "mentions", "trump-mentions")
 COLUMNS = ["market_uid", "platform", "event_id", "event_title", "question", "word", "rules", "opened_at", "closes_at",
@@ -124,9 +124,31 @@ def polymarket_rows(events: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]
     return rows
 
 
-def polymarket_prices(token_id: str) -> List[Dict[str, Any]]:
-    r = get_json(f"{CLOB}/prices-history", {"market": token_id, "interval": "max", "fidelity": 60})
-    return [{"ts": int(x["t"]), "price": float(x["p"]), "bid": None, "ask": None} for x in (r or {}).get("history", [])]
+def polymarket_prices(token_id: str, opened: int, closed: int) -> List[Dict[str, Any]]:
+    """Whole life at 3-hour steps, the finest step kept forever, plus 30-minute steps for the last days (kept about 90 days).
+
+    A point is stamped with the start of its step but holds the step's last price, so `ts` here is the step's end.
+    Steps that end after the market closed are dropped, and so is the zero-width "as of now" point.
+    """
+    out: Dict[int, float] = {}
+    recent = closed > time.time() - 85 * 86400
+    windows = [{"interval": "max", "bucket_seconds": 10800}]
+    if recent:
+        end = closed // 1800 * 1800 + 1800
+        windows.append({"start": max(opened // 1800 * 1800, end - 14 * 86400), "end": end, "bucket_seconds": 1800})
+    for w in windows:
+        cursor = None
+        for _ in range(50):
+            r = get_json(f"{PM_DATA}/prices-history", {"token_id": token_id, **w, **({"cursor": cursor} if cursor else {})}) or {}
+            for x in r.get("data") or []:
+                width = int(x.get("resolution_seconds") or 0)
+                ts = int(x["timestamp"]) + width
+                if width and ts <= closed + 1800:
+                    out[ts] = float(x["price"])
+            cursor = (r.get("pagination") or {}).get("next_cursor")
+            if not cursor:
+                break
+    return [{"ts": t, "price": p, "bid": None, "ask": None} for t, p in sorted(out.items())]
 
 
 # ---------------------------------------------------------------- Kalshi
@@ -235,14 +257,27 @@ def run_prices(out: Path, max_minutes: float, workers: int = 8) -> None:
     done_path = out / "prices_done.json"
     done = set(json.loads(done_path.read_text())) if done_path.exists() else set()
     todo = [r for r in df.to_dict("records") if r["market_uid"] not in done]
+    todo.sort(key=lambda r: r["closes_at"], reverse=True)
     logger.info("prices: %d done, %d to do", len(done), len(todo))
 
+    failed: List[str] = []
+
     def one(r: Mapping[str, Any]) -> List[Dict[str, Any]]:
+        try:
+            return fetch(r)
+        except requests.RequestException as e:
+            failed.append(r["market_uid"])
+            if len(failed) > 200:
+                raise
+            logger.warning("%s: %s", r["market_uid"], e)
+            return []
+
+    def fetch(r: Mapping[str, Any]) -> List[Dict[str, Any]]:
+        a, b = int(r["opened_at"].timestamp()), int(r["closes_at"].timestamp())
         if r["platform"] == "polymarket":
-            rows = polymarket_prices(r["token_id"])
+            rows = polymarket_prices(r["token_id"], a, b)
         else:
-            a, b = int(r["opened_at"].timestamp()), int(r["closes_at"].timestamp()) + 3600
-            rows = kalshi_prices(r["series"], r["token_id"], a, b)
+            rows = kalshi_prices(r["series"], r["token_id"], a, b + 3600)
         return [{"market_uid": r["market_uid"], **x} for x in rows]
 
     frames = [old] if old is not None else []
@@ -256,7 +291,7 @@ def run_prices(out: Path, max_minutes: float, workers: int = 8) -> None:
         rows = [x for g in got for x in g]
         if rows:
             frames.append(pd.DataFrame(rows).astype({"price": "float64", "bid": "float64", "ask": "float64"}))
-        done |= {r["market_uid"] for r in batch}
+        done |= {r["market_uid"] for r in batch} - set(failed)
         pd.concat(frames).to_parquet(path, index=False)
         done_path.write_text(json.dumps(sorted(done)))
         logger.info("prices %d/%d, empty in this batch %d, %.0fs", len(done), len(df), sum(not g for g in got), time.time() - t0)

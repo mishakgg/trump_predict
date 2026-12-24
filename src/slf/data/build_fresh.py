@@ -1,6 +1,6 @@
 """Build a test set of speeches after 25 October 2026, the end of the reused prospective set.
 
-    python -m slf.data.build_fresh --raw DIR --out DIR [--after 2026-10-25]
+    python -m slf.data.build_fresh --out DIR [--raw DIR] [--after 2026-10-25]
 
 Same sources, cleaning and header code as `build_v2_corpus`, so records are drop-in replacements for
 eval_prospective_v2.jsonl. Writes eval_fresh.jsonl and a manifest with its sha256; freeze it before scoring anything.
@@ -62,13 +62,13 @@ def make_record(rec: Mapping[str, Any], social: SocialIndex) -> Dict[str, Any]:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(message)s", datefmt="%H:%M:%S")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--raw", type=Path, required=True, help="folder with govinfo_dcpd.parquet; only read")
+    p.add_argument("--raw", type=Path, help="folder with govinfo_dcpd.parquet, to skip documents already downloaded; only read")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--after", default="2026-10-25")
     a = p.parse_args()
     fresh = a.out / "raw"
     fresh.mkdir(parents=True, exist_ok=True)
-    known = set(pd.read_parquet(a.raw / "govinfo_dcpd.parquet", columns=["pkg_id"])["pkg_id"])
+    known = set(pd.read_parquet(a.raw / "govinfo_dcpd.parquet", columns=["pkg_id"])["pkg_id"]) if a.raw else set()
     docs = fetch(new_packages(known))
     docs.to_parquet(fresh / "govinfo_dcpd.parquet", index=False)
     speeches, stats = load_govinfo_dcpd(fresh / "govinfo_dcpd.parquet")

@@ -9,10 +9,10 @@ export PYTHONPATH=src
 OUT=$ROOT/data/markets; IN=$ROOT/data/processed
 mkdir -p "$OUT/fresh"
 find_file() { find "$ROOT/data" -name "$1" -not -path "*/markets/*" | head -1; }
-NEWS=$(find_file daily_news_headlines.parquet); POSTS=$(find_file social_enriched.parquet); DCPD=$(find_file govinfo_dcpd.parquet)
-echo "news: $NEWS | posts: $POSTS | transcripts: $DCPD"
+NEWS=$(find_file daily_news_headlines.parquet); POSTS=$(find_file social_enriched.parquet)
+echo "news: $NEWS | posts: $POSTS"
 if [[ $STEP == fresh || $STEP == all ]]; then
-  python -m slf.data.build_fresh --raw "$(dirname "$DCPD")" --out "$OUT/fresh" 2>&1 | tee "$OUT/fresh.log"
+  python -m slf.data.build_fresh --out "$OUT/fresh" 2>&1 | tee "$OUT/fresh.log"
 fi
 if [[ $STEP == listing || $STEP == all ]]; then
   python -m slf.markets.run_listing --processed "$IN" --news "$NEWS" --posts "$POSTS" --markets "$OUT/markets.parquet" --out "$OUT" --platform both 2>&1 | tee "$OUT/listing.log"
