@@ -238,3 +238,24 @@ def test_a_key_reads_back_as_the_same_term():
         t = make_term(w)
         again = make_term(t.key)
         assert (again.key, sorted(again.aliases), again.min_count) == (t.key, sorted(t.aliases), t.min_count)
+
+
+def test_same_word_elsewhere_ignores_covered_and_unlike_speeches():
+    from slf.markets.mechanism import same_word_elsewhere
+
+    ev = pd.DataFrame({"day": ["2025-03-01"] * 5, "genre": ["RALLY"] * 4 + ["GAGGLE"], "n_words": [1000, 1100, 1000, 9000, 1000]})
+    cnt = {"wall": np.array([4, 1, 9, 9, 9])}
+    r = same_word_elsewhere(ev, cnt, pd.DataFrame({"event": [0], "key": ["wall"]}), {(0, "wall"), (2, "wall")})
+    assert r["words"] == 1 and r["exactly_once_covered"][0] == 0 and r["exactly_once_elsewhere"][0] == 100 and r["log_ratio_of_mentions"][0] == pytest.approx(np.log(4), abs=1e-3)
+
+
+def test_money_slope_is_measured_within_speeches():
+    from slf.markets.mechanism import money_within_speech
+
+    rng = np.random.default_rng(0)
+    e = np.repeat(np.arange(100), 20)
+    money = rng.uniform(2, 5, 2000)
+    speech = rng.normal(size=100)[e]  # some speeches have more money and more excess: must not count
+    d = pd.DataFrame({"event": e, "volume": 10 ** (money + speech), "forecast": rng.random(2000), "unlisted": 0.0, "listed": 0.05 * money + 0.5 * speech + rng.normal(0, 0.1, 2000)})
+    lo, hi = money_within_speech(d, 300)["points_per_tenfold_money"][1:]
+    assert 4 < lo < 5 < hi < 6
