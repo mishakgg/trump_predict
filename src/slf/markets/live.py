@@ -120,6 +120,8 @@ def read_sealed(folder: Path) -> pd.DataFrame:
 
 def score(sealed: pd.DataFrame, outcome: Mapping[str, Optional[float]]) -> Dict[str, Any]:
     """Each contract counts once, with its first sealed forecast."""
+    if sealed.empty:
+        return {"settled": 0, "events": 0, "waiting": 0}
     d = sealed.sort_values("sealed_at").drop_duplicates("market_uid").copy()
     d["outcome"] = d["market_uid"].map(outcome)
     waiting = int(d["outcome"].isna().sum())

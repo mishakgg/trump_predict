@@ -1,0 +1,38 @@
+# Every morning (US time) writes down forecasts for all open "will he say it" contracts and commits them to the branch
+# live-forecasts. The commit time shows that they were made before the event. No secrets and no trading: prices are public.
+name: live forecasts
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: live-forecasts
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas pyarrow requests scipy scikit-learn
+      - name: Open the log branch
+        run: |
+          git fetch -q origin live-forecasts:live-forecasts || true
+          git worktree add log live-forecasts || git worktree add --orphan -b live-forecasts log
+      - name: Seal and score
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m slf.markets.live seal --dir log/live
+          python -m slf.markets.live score --dir log/live
+      - name: Commit
+        working-directory: log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live
+          git diff --cached --quiet || git commit -qm "Forecasts of $(date -u +%F)"
+          git push -q origin live-forecasts

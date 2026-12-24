@@ -64,3 +64,7 @@ def test_fit_recovers_a_useful_second_source():
                                      ({"yes_bid": 5, "yes_ask": 90}, None), ({"outcomePrices": "x"}, None)])
 def test_current_price(m, want):
     assert current_price(m) == want
+
+
+def test_nothing_sealed_yet(tmp_path):
+    assert score(read_sealed(tmp_path), {})["settled"] == 0

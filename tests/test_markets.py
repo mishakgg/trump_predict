@@ -222,3 +222,19 @@ def test_who_said_it_first():
     d = pd.DataFrame({"event": np.repeat([0, 1, 2, 3], 20), "term": 0, "near": [np.array([1])] * 80, "listed": 1.0, "unlisted": 1.0, "forecast": 0.5})
     got = who_first(h, ev, d)["all speeches"]
     assert got["he said it first"][0] == -100.0 and got["somebody else said it first"][0] == 100.0
+
+
+def test_simulations_explain_the_part_of_the_excess_that_fits_the_event():
+    from slf.markets.from_sims import explain
+
+    pairs = pd.DataFrame({"doc_id": ["a", "b"], "key": ["wall", "gas / oil (2+)"], "near": [["x1", "x2"], ["x1", "x2"]], "listed": [1.0, 1.0], "unlisted": [0.0, 0.0]})
+    r = explain(pairs, {"a": ["the wall", "nothing"], "b": ["oil and gas", "x1", "oil", "x2"]})
+    assert r["simulated_listed"] == pytest.approx((0.5 + 0.25) / 2, abs=1e-3) and r["simulated_unlisted"] == pytest.approx((0 + 0.25) / 2, abs=1e-3)
+    assert r["excess_left_over"][0] == pytest.approx(100 - 100 * (0.375 - 0.125))
+
+
+def test_a_key_reads_back_as_the_same_term():
+    for w in ("Gas / Oil", "Iran (5+ times)", "Radical Left"):
+        t = make_term(w)
+        again = make_term(t.key)
+        assert (again.key, sorted(again.aliases), again.min_count) == (t.key, sorted(t.aliases), t.min_count)

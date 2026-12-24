@@ -241,6 +241,8 @@ def main() -> None:
     print("same forecast, same speech:", json.dumps(res["listed_vs_same_forecast"]))
     from slf.markets.mechanism import mechanism
 
+    pd.DataFrame({"doc_id": ev["doc_id"].to_numpy()[d["event"]], "event": d["event"], "key": [terms[k].key for k in d["term"]], "near": [[terms[j].key for j in n] for n in d["near"]],
+                  "listed": d["listed"], "unlisted": d["unlisted"], "forecast": d["forecast"]}).to_parquet(a.out / f"same_forecast_pairs_{a.platform}.parquet", index=False)
     res["mechanism"] = mechanism(h, ev, d, good, other)
     for k, v in res["mechanism"].items():
         print(f"{k}: {json.dumps(v)}")
