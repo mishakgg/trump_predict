@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Usage: bash scripts/run_markets.sh fresh|listing|bench|all [project folder on Drive]
+# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh fresh|listing|bench|all [options for the listing test]
 # Reads data/processed and data/raw; writes only to data/markets.
 set -uo pipefail
-STEP=${1:-all}
-ROOT=${2:-/content/drive/MyDrive/speaker-language-forecasting}
+STEP=${1:-all}; shift || true
+ROOT=${ROOT:-/content/drive/MyDrive/speaker-language-forecasting}
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src
 OUT=$ROOT/data/markets; IN=$ROOT/data/processed
@@ -15,7 +15,7 @@ if [[ $STEP == fresh || $STEP == all ]]; then
   python -m slf.data.build_fresh --out "$OUT/fresh" 2>&1 | tee "$OUT/fresh.log"
 fi
 if [[ $STEP == listing || $STEP == all ]]; then
-  python -m slf.markets.run_listing --processed "$IN" --news "$NEWS" --posts "$POSTS" --markets "$OUT/markets.parquet" --out "$OUT" --platform both 2>&1 | tee "$OUT/listing.log"
+  python -m slf.markets.run_listing --processed "$IN" --news "$NEWS" --posts "$POSTS" --markets "$OUT/markets.parquet" --out "$OUT" "$@" 2>&1 | tee "$OUT/listing.log"
 fi
 if [[ $STEP == bench || $STEP == all ]]; then
   python -m slf.markets.benchmark --matched "$OUT/matched_markets_both.parquet" --prices "$OUT/prices.parquet" --processed "$IN" --news "$NEWS" --posts "$POSTS" --out "$OUT" 2>&1 | tee "$OUT/bench.log"

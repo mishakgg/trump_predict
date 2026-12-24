@@ -119,9 +119,10 @@ class Substitutes:
         import torch
         from transformers import AutoModelForMaskedLM, AutoTokenizer
 
-        self.torch, self.batch = torch, batch
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.torch, self.batch = torch, batch * (8 if self.device == "cuda" else 1)
         self.tok = AutoTokenizer.from_pretrained("google-bert/bert-base-uncased")
-        self.model = AutoModelForMaskedLM.from_pretrained("google-bert/bert-base-uncased").eval()
+        self.model = AutoModelForMaskedLM.from_pretrained("google-bert/bert-base-uncased").eval().to(self.device)
         self.texts, self.start = events["trump"].tolist(), start
         self.words = self.tok.convert_ids_to_tokens(range(len(self.tok)))
 
@@ -146,7 +147,7 @@ class Substitutes:
         top: List[Dict[int, float]] = [defaultdict(float) for _ in pairs]
         for s in range(0, len(ctx), self.batch):
             idx = order[s : s + self.batch]
-            enc = self.tok([ctx[i] for i in idx], return_tensors="pt", padding=True, truncation=True, max_length=192)
+            enc = self.tok([ctx[i] for i in idx], return_tensors="pt", padding=True, truncation=True, max_length=192).to(self.device)
             with self.torch.inference_mode():
                 logits = self.model(**enc).logits
             for row, i in enumerate(idx):

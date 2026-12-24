@@ -31,15 +31,16 @@ def embedder(name: str = "BAAI/bge-small-en-v1.5") -> Any:
     import torch
     from transformers import AutoModel, AutoTokenizer
 
-    tok, model = AutoTokenizer.from_pretrained(name), AutoModel.from_pretrained(name).eval()
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    tok, model = AutoTokenizer.from_pretrained(name), AutoModel.from_pretrained(name).eval().to(device)
 
     def run(texts: Sequence[str]) -> np.ndarray:
         out = []
         for i in range(0, len(texts), 128):
-            enc = tok(list(texts[i : i + 128]), return_tensors="pt", padding=True, truncation=True, max_length=64)
+            enc = tok(list(texts[i : i + 128]), return_tensors="pt", padding=True, truncation=True, max_length=64).to(device)
             with torch.inference_mode():
                 v = model(**enc).last_hidden_state[:, 0]
-            out.append(torch.nn.functional.normalize(v, dim=-1).numpy())
+            out.append(torch.nn.functional.normalize(v, dim=-1).cpu().numpy())
         return np.concatenate(out)
 
     return run
@@ -125,7 +126,8 @@ def main() -> None:
     p.add_argument("--min-agree", type=float, default=0.8)
     p.add_argument("--draws", type=int, default=5)
     p.add_argument("--placebo-events", type=int, default=300)
-    p.add_argument("--no-bert", action="store_true")
+    p.add_argument("--no-bert", action="store_true", help="skip the similar-word control (slow without a GPU)")
+    p.add_argument("--match-only", action="store_true")
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
@@ -142,6 +144,9 @@ def main() -> None:
         "market_events": int(full["event_id"].nunique()), "kept_events": int(good["event_id"].nunique()), "kept_markets": len(good),
         "settlement_agreement_kept": round(float(good["agree"].mean()), 4), "transcripts": int(good["event"].nunique())}}
     print(json.dumps(res["matched"]))
+    good.drop(columns=["rules", "question"]).to_parquet(a.out / f"matched_markets_{a.platform}.parquet", index=False)
+    if a.match_only:
+        return
     # one listing per word and transcript; keep the label from our transcript
     good = good.sort_values("opened_at").drop_duplicates(["event", "key"])
     vocab = vocabulary(ev)
@@ -232,8 +237,7 @@ def main() -> None:
     forecast = fit_boosted(s[FEATURES].to_numpy(), s["y"].to_numpy(int))
     res["listed_vs_same_forecast"] = excess_over_forecast(cand, flag, forecast)
     print("same forecast, same speech:", json.dumps(res["listed_vs_same_forecast"]))
-    (a.out / f"listing_test_{a.platform}.json").write_text(json.dumps(res, indent=1))
-    good.drop(columns=["rules", "question"]).to_parquet(a.out / f"matched_markets_{a.platform}.parquet", index=False)
+    (a.out / f"listing_test_{a.platform}{'_no_bert' if a.no_bert else ''}.json").write_text(json.dumps(res, indent=1))
     logger.info("done in %.0fs", time.time() - t0)
 
 
