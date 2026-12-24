@@ -41,6 +41,13 @@ def read_jsonl(path: Path) -> List[Dict[str, Any]]:
 # ---------------------------------------------------------------- causal mention rates
 
 
+def count_mentions(texts: Sequence[str], terms: Sequence[str]) -> np.ndarray:
+    """Whole-word uses of any of the `terms` in each text. Terms and texts must be lower case."""
+    rx = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in terms) + r")\b")
+    # The substring check is only there for speed
+    return np.asarray([len(rx.findall(t)) if any(w in t for w in terms) else 0 for t in texts], dtype=np.int64)
+
+
 class MentionRates:
     """How often a term was really said in earlier speeches (whole corpus, not the 50/50 task sample)."""
 
@@ -53,20 +60,17 @@ class MentionRates:
         self.days = [r[0] for r in rows]
         self.genres = np.asarray([r[1] for r in rows])
         self.texts = [r[2] for r in rows]
-        self._hits: Dict[Tuple[str, ...], np.ndarray] = {}
+        self._counts: Dict[Tuple[str, ...], np.ndarray] = {}
 
-    def _said(self, terms: Tuple[str, ...]) -> np.ndarray:
-        if terms not in self._hits:
-            rx = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in terms) + r")\b")
-            self._hits[terms] = np.asarray(
-                [any(w in t for w in terms) and bool(rx.search(t)) for t in self.texts], dtype=np.float64
-            )  # the substring check is only there for speed
-        return self._hits[terms]
+    def _said(self, terms: Tuple[str, ...], min_count: int = 1) -> np.ndarray:
+        if terms not in self._counts:
+            self._counts[terms] = count_mentions(self.texts, terms)
+        return (self._counts[terms] >= min_count).astype(np.float64)
 
     def __call__(self, row: Mapping[str, Any]) -> Dict[str, float]:
         terms = tuple(sorted({str(t).lower() for t in [row["keyword"], *(row.get("aliases") or [])] if str(t).strip()}))
         hi = bisect.bisect_left(self.days, str(row["speech_date"])[:10])  # strictly earlier days
-        said = self._said(terms)[:hi]
+        said = self._said(terms, int(row.get("min_count") or 1))[:hi]
         same = said[self.genres[:hi] == str(row.get("genre", "")).upper()]
         overall = (said.sum() + 1.0) / (len(said) + 2.0)
 
