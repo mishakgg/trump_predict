@@ -11,7 +11,7 @@ import pandas as pd
 from slf.markets.words import Counts, Term, make_term, tokens
 
 PERIOD_SERIES = re.compile(r"MONTH|COMPANY|COUNTRY|NICKNAME|DURATION|TOPIC|TRUTH", re.I)
-PERIOD_TITLE = re.compile(r"\b(this week|this month|next week|week of|before|by (?:the end|january|february|march|april|may|june|july|august|september|october|"
+PERIOD_TITLE = re.compile(r"\b(?:this week|this month|next week|week of|before|by (?:the end|january|february|march|april|may|june|july|august|september|october|"
                           r"november|december)|in (?:january|february|march|april|may|june|july|august|september|october|november|december)|"
                           r"truth social|post|posts|tweet|how long|how many times|first)\b", re.I)
 KIND = {"RALLY": r"rally|rallies|campaign", "PRESS_CONF": r"press conference|news conference|presser|briefing", "INTERVIEW": r"interview|podcast|60 minutes|rogan",
