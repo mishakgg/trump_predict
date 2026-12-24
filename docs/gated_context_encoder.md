@@ -1,7 +1,8 @@
 # Gated context encoder and credit for a search agent
 
 Code: `src/slf/bridge/`. Run: `notebooks/05_gated_context_encoder.ipynb`. Status: built and tested on
-CPU with a tiny random Qwen3.5. **No result on the real model yet.**
+CPU with a tiny random Qwen3.5. The first
+Colab run finished `headroom` and then ran out of memory in training (fixed by recomputing layers).
 
 ## Why this, given the negative selector results
 
@@ -39,6 +40,22 @@ Wikipedia headlines can be edited after their date, which this rule cannot see.
 2. `eval`: on val, the encoder must beat **no context** and a **placebo** (same parameters, trained on
    contexts from unrelated times), both with a 95% CI above 0. Otherwise the RL stage does not start.
 3. For practical value it must also beat `posts + placebo` when recent posts are in the header.
+
+## Headroom on val posts (v1 4B, 500 posts, plain-text context, no training)
+
+| Context | BPB | Gain over none |
+|---|---|---|
+| none | 1.0083 | - |
+| 8 recent posts | 0.9883 | +0.0200 [+0.0131, +0.0274] |
+| news only | 1.0181 | -0.0098 [-0.0114, -0.0085] |
+| White House documents only | 1.0195 | -0.0113 [-0.0131, -0.0097] |
+| speech excerpts only | 1.0256 | -0.0173 [-0.0192, -0.0157] |
+| all sources, including 16 posts | 0.9668 | +0.0415 [+0.0299, +0.0546] |
+| all sources, wrong dates | 0.9968 | +0.0115 [+0.0068, +0.0163] |
+
+Correctly dated context beats wrong-date context by +0.0300 [+0.0195, +0.0421], so context matters far more for posts
+than it did for speeches. This does NOT show that news helps: each other source alone hurts, and `all` also has 8 more
+posts than the posts-only arm. The `sources` stage separates the two.
 
 ## Credit rules for the search agent
 

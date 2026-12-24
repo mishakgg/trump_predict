@@ -128,6 +128,19 @@ class ContextBridge(nn.Module):
         return h + self.cross[str(layer)](h, memory.reshape(b, n * m, d), weight)
 
 
+def _recompute_in_backward(forward: Any) -> Any:
+    """Drop a layer's activations and recompute them in the backward pass; without this 4K tokens do not fit an L4.
+
+    Wrapping `forward` keeps the bridge hooks outside the recomputed part. The library's own switch
+    would rerun them during backward, when they are already removed.
+    """
+    def run(hidden: Tensor, *args: Any, **kwargs: Any) -> Any:
+        if torch.is_grad_enabled() and hidden.requires_grad:
+            return checkpoint(forward, hidden, *args, use_reentrant=False, **kwargs)
+        return forward(hidden, *args, **kwargs)
+    return run
+
+
 class FrozenForecaster(nn.Module):
     """Frozen causal LM scored on target tokens, optionally reading a context memory."""
 
@@ -138,6 +151,8 @@ class FrozenForecaster(nn.Module):
         body = lm.model
         self.body = getattr(body, "language_model", body)
         self.pad_id, self.ce_chunk = pad_id, ce_chunk
+        for layer in self.body.layers:
+            layer.forward = _recompute_in_backward(layer.forward)
 
     @property
     def device(self) -> torch.device:
