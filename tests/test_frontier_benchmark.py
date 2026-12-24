@@ -87,14 +87,32 @@ def test_report_compares_on_common_questions(tmp_path) -> None:
     assert r["n"] == r["common"]["n"] == 6 and r["top1"] == 0 and r["top5"] == 1 and r["common"]["ref_minus_arm_top1"]["mean"] == 1
 
 
-def test_local_prediction_runs_on_a_tiny_model() -> None:
+def test_shared_prompt_cache_matches_scoring_each_candidate_from_scratch(monkeypatch) -> None:
+    """On the real architecture (linear + full attention layers), copying the cache must not change anything."""
     torch = pytest.importorskip("torch")
-    transformers = pytest.importorskip("transformers")
+    pytest.importorskip("transformers.models.qwen3_5")
+    from transformers import PreTrainedTokenizerFast, Qwen3_5TextConfig
+    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5ForCausalLM
     from tokenizers import Tokenizer, decoders, models, pre_tokenizers
 
     t = Tokenizer(models.BPE(vocab={c: i for i, c in enumerate(sorted(pre_tokenizers.ByteLevel.alphabet()))}, merges=[]))
     t.pre_tokenizer, t.decoder = pre_tokenizers.ByteLevel(add_prefix_space=False), decoders.ByteLevel()
-    tok = transformers.PreTrainedTokenizerFast(tokenizer_object=t, pad_token="!", eos_token='"')
+    tok = PreTrainedTokenizerFast(tokenizer_object=t, pad_token="!", eos_token='"')
     torch.manual_seed(0)
-    model = transformers.LlamaForCausalLM(transformers.LlamaConfig(vocab_size=256, hidden_size=16, intermediate_size=32, num_hidden_layers=1, num_attention_heads=2)).eval()
-    assert 0 < len(fb.predict_words(model, tok, "hello there")) <= 5
+    lm = Qwen3_5ForCausalLM(Qwen3_5TextConfig(
+        vocab_size=256, hidden_size=32, intermediate_size=64, num_hidden_layers=4, num_attention_heads=2, num_key_value_heads=1,
+        head_dim=16, linear_num_key_heads=2, linear_num_value_heads=2, linear_key_head_dim=16, linear_value_head_dim=16)).float().eval()
+    assert "linear_attention" in lm.config.layer_types and "full_attention" in lm.config.layer_types
+    seen = {}
+    monkeypatch.setattr(fb, "rank_words", lambda c, k=5: seen.setdefault("c", c) and [])
+    fb.predict_words(lm, tok, "Thank you very much, it is great")
+    ids = tok.encode("Thank you very much, it is great")
+    assert len(seen["c"]) > 3
+    with torch.no_grad():
+        for texts, lps in seen["c"]:
+            seq = list(ids)
+            for text, lp in zip(texts, lps):
+                full = torch.log_softmax(lm(input_ids=torch.tensor([seq]), use_cache=False).logits[0, -1].float(), -1)
+                match = [i for i in range(256) if abs(float(full[i]) - lp) < 1e-3 and tok.decode([i]) == text]
+                assert match, (text, lp)
+                seq.append(match[0])

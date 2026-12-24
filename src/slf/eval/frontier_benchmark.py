@@ -142,21 +142,23 @@ def predict_words(model: Any, tok: Any, prompt: str, *, first: int = 12, extra: 
 
     ids = torch.tensor([tok.encode(prompt, add_special_tokens=False)], device=next(model.parameters()).device)
     with torch.no_grad():
-        lp = torch.log_softmax(model(input_ids=ids, use_cache=False, logits_to_keep=1).logits[0, -1].float(), -1)
-        top = torch.topk(lp, 40).indices.tolist()
-        starts = [i for i in top if tok.decode([i]).strip()[:1].isalnum()][:first]
+        out = model(input_ids=ids, use_cache=True, logits_to_keep=1)
+        lp = torch.log_softmax(out.logits[0, -1].float(), -1)
+        starts = [i for i in torch.topk(lp, 40).indices.tolist() if tok.decode([i]).strip()[:1].isalnum()][:first]
         if not starts:
             return []
-        seq = torch.cat([ids.expand(len(starts), -1), torch.tensor(starts, device=ids.device)[:, None]], 1)
-        gen = model.generate(input_ids=seq, attention_mask=torch.ones_like(seq), max_new_tokens=extra, do_sample=False,
-                             output_logits=True, return_dict_in_generate=True, pad_token_id=tok.pad_token_id)
-        steps = [torch.log_softmax(x.float(), -1) for x in gen.logits]
-        new = gen.sequences[:, seq.shape[1] :]
+        # Read the prompt once, then copy its cache to one row per candidate word
+        cache = out.past_key_values
+        cache.reorder_cache(torch.zeros(len(starts), dtype=torch.long, device=ids.device))
+        cur, steps, new = torch.tensor(starts, device=ids.device)[:, None], [], []
+        for _ in range(extra):
+            step = torch.log_softmax(model(input_ids=cur, past_key_values=cache, use_cache=True).logits[:, -1].float(), -1)
+            cur = step.argmax(-1, keepdim=True)
+            steps.append(step.gather(-1, cur)[:, 0].tolist())
+            new.append(cur[:, 0].tolist())
     cands = []
     for b, s in enumerate(starts):
-        toks = new[b, : len(steps)].tolist()
-        cands.append(([tok.decode([s])] + [tok.decode([t]) for t in toks],
-                      [float(lp[s])] + [float(steps[j][b, t]) for j, t in enumerate(toks)]))
+        cands.append(([tok.decode([s])] + [tok.decode([t[b]]) for t in new], [float(lp[s])] + [x[b] for x in steps]))
     return rank_words(cands)
 
 
