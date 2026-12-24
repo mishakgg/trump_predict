@@ -52,6 +52,7 @@ sims)
   stage "count tokens" python -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --dry-run
   stage "simulate" "$V" -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --backend vllm --max-minutes "$SIM_MINUTES"
   stage "simulations to contracts" python -m slf.markets.from_sims convert --matched "$M/matched_markets_both.parquet" --processed "$P" --sims "$E/sims_9b" --out "$M/sims.parquet"
+  [ -f "$M/same_forecast_pairs_both.parquet" ] && stage "do simulations prefer listed words" python -m slf.markets.from_sims explain --pairs "$M/same_forecast_pairs_both.parquet" --sims "$E/sims_9b" --out "$E/sims_9b_listed_words.json"
   stage "simulations against mention rates" python -m slf.sim.score --speeches "$TEST" --history "$VAL" "$TRAIN" --terms results/corpus_audits/keyword_bank.json --sims "$E/sims_9b" --min-words 300 --out "$E/sims_9b_report.json" ;;
 bert)
   stage "listing test with the similar-word control" bash scripts/run_markets.sh listing ;;
