@@ -62,11 +62,11 @@ def make_record(rec: Mapping[str, Any], social: SocialIndex) -> Dict[str, Any]:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(message)s", datefmt="%H:%M:%S")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--raw", type=Path, required=True, help="folder with govinfo_dcpd.parquet; new downloads go to its fresh/ subfolder")
+    p.add_argument("--raw", type=Path, required=True, help="folder with govinfo_dcpd.parquet; only read")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--after", default="2026-10-25")
     a = p.parse_args()
-    fresh = a.raw / "fresh"
+    fresh = a.out / "raw"
     fresh.mkdir(parents=True, exist_ok=True)
     known = set(pd.read_parquet(a.raw / "govinfo_dcpd.parquet", columns=["pkg_id"])["pkg_id"])
     docs = fetch(new_packages(known))
