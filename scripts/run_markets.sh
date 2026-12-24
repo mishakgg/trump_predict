@@ -5,7 +5,7 @@ set -uo pipefail
 STEP=${1:-all}; shift || true
 ROOT=${ROOT:-/content/drive/MyDrive/speaker-language-forecasting}
 cd "$(dirname "$0")/.."
-export PYTHONPATH=src
+export PYTHONPATH=src PYTHONUNBUFFERED=1
 OUT=$ROOT/data/markets; IN=$ROOT/data/processed
 mkdir -p "$OUT/fresh"
 find_file() { find "$ROOT/data" -name "$1" -not -path "*/markets/*" | head -1; }
@@ -18,5 +18,5 @@ if [[ $STEP == listing || $STEP == all ]]; then
   python -m slf.markets.run_listing --processed "$IN" --news "$NEWS" --posts "$POSTS" --markets "$OUT/markets.parquet" --out "$OUT" "$@" 2>&1 | tee "$OUT/listing.log"
 fi
 if [[ $STEP == bench || $STEP == all ]]; then
-  python -m slf.markets.benchmark --matched "$OUT/matched_markets_both.parquet" --prices "$OUT/prices.parquet" --processed "$IN" --news "$NEWS" --posts "$POSTS" --out "$OUT" 2>&1 | tee "$OUT/bench.log"
+  python -m slf.markets.benchmark --matched "$OUT/matched_markets_both.parquet" --prices "$OUT/prices.parquet" --markets "$OUT/markets.parquet" --processed "$IN" --news "$NEWS" --posts "$POSTS" --out "$OUT" $([[ -f $OUT/sims.parquet ]] && echo --extra "$OUT/sims.parquet") 2>&1 | tee "$OUT/bench.log"
 fi

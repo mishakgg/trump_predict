@@ -179,3 +179,14 @@ def test_simulations_become_contract_probabilities():
     m = pd.DataFrame({"event": [0, 0, 1], "key": "", "word": ["Wall", "Iran (2+ times)", "Wall"]})
     got = convert(m, ["d0", "d1"], {"d0": ["the wall. Iran", "Iran and Iran's wall", "nothing"]}).set_index("key")
     assert got["p_sims"].to_dict() == {"wall": pytest.approx(2.5 / 4), "iran (2+)": pytest.approx(1.5 / 4)}
+
+
+def test_settled_rate_uses_only_contracts_closed_earlier():
+    from slf.markets.benchmark import settled_rate
+
+    t0 = pd.Timestamp("2025-06-01", tz="UTC")
+    m = pd.DataFrame({"key": ["wall"] * 4 + ["iran"] * 4, "outcome": [1, 1, 1, 0, 0, 0, 0, 1], "closes_at": [t0 + pd.Timedelta(days=d) for d in (0, 1, 2, 9, 0, 1, 2, 9)]})
+    when = np.array([(t0 + pd.Timedelta(days=5)).timestamp()] * 3)
+    got = settled_rate(m, ["wall", "iran", "new"], when)
+    assert got[0] > got[2] > got[1] and got[2] == pytest.approx((3 + 2) / (6 + 4))
+    assert np.allclose(got, settled_rate(m.assign(outcome=[1, 1, 1, 1, 0, 0, 0, 0]), ["wall", "iran", "new"], when))  # later outcomes change nothing
