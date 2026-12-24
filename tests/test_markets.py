@@ -190,3 +190,35 @@ def test_settled_rate_uses_only_contracts_closed_earlier():
     got = settled_rate(m, ["wall", "iran", "new"], when)
     assert got[0] > got[2] > got[1] and got[2] == pytest.approx((3 + 2) / (6 + 4))
     assert np.allclose(got, settled_rate(m.assign(outcome=[1, 1, 1, 1, 0, 0, 0, 0]), ["wall", "iran", "new"], when))  # later outcomes change nothing
+
+
+def test_similar_events_come_from_earlier_days_only():
+    ev = make_events()
+    embed = lambda texts: np.random.default_rng(0).normal(size=(len(texts), 8))
+    news, posts = pd.DataFrame({"date_iso": ["2025-03-01"], "text": ["x"]}), pd.DataFrame({"created_at_utc": ["2025-03-01T00:00:00Z"], "text": ["x"]})
+    h = History(ev, news, posts, [Term("wall", ["wall"])], embed=embed)
+    for e in range(len(ev)):
+        assert (h.similar[e] == -1).all() if h.start[e] < 20 else (h.similar[e] < h.start[e]).all()
+    assert h.features(h.terms[0], np.array([30])).shape == (1, len(FEATURES))
+
+
+def test_bunching_sees_steered_counts_and_not_smooth_ones():
+    from slf.markets.mechanism import bunching
+
+    rng = np.random.default_rng(0)
+    t, e = np.full(4000, 6), np.arange(4000) // 5
+    c = rng.poisson(6, 4000)
+    smooth = bunching(c, t, e, shifts=(-1, 1))
+    steered = bunching(np.where((c >= 4) & (c < 6) & (rng.random(4000) < 0.4), 6, c), t, e, shifts=(-2, 3))
+    assert abs(smooth["difference_points"][0]) < 6 and steered["difference_points"][1] > 10
+
+
+def test_who_said_it_first():
+    from slf.markets.mechanism import who_first
+
+    ev = make_events(4)
+    ev["turns"] = [[(True, "wall"), (False, "tariff " * 120), (True, "tariff")]] * 4
+    h = make_history(ev)
+    d = pd.DataFrame({"event": np.repeat([0, 1, 2, 3], 20), "term": 0, "near": [np.array([1])] * 80, "listed": 1.0, "unlisted": 1.0, "forecast": 0.5})
+    got = who_first(h, ev, d)["all speeches"]
+    assert got["he said it first"][0] == -100.0 and got["somebody else said it first"][0] == 100.0

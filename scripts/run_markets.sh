@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh fresh|listing|bench|all [options for the listing test]
+# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh status|fresh|listing|bench|all [options for the listing test]
 # Reads data/processed and data/raw; writes only to data/markets.
 set -uo pipefail
 STEP=${1:-all}; shift || true
@@ -11,6 +11,10 @@ mkdir -p "$OUT/fresh"
 find_file() { find "$ROOT/data" -name "$1" -not -path "*/markets/*" | head -1; }
 NEWS=$(find_file daily_news_headlines.parquet); POSTS=$(find_file social_enriched.parquet)
 echo "news: $NEWS | posts: $POSTS"
+if [[ $STEP == status ]]; then
+  ls -la "$OUT"; pgrep -af slf.markets | cut -c1-90
+  python -c "import json; print(len(json.load(open('$OUT/prices_done.json'))), 'markets with prices')"
+fi
 if [[ $STEP == fresh || $STEP == all ]]; then
   python -m slf.data.build_fresh --out "$OUT/fresh" 2>&1 | tee "$OUT/fresh.log"
 fi
