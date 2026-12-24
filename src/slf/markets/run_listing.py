@@ -87,11 +87,8 @@ class ExactTerm(Term):
         return [self.aliases[0]]
 
 
-def excess_over_forecast(cand: pd.DataFrame, listed_flag: np.ndarray, model: Any, seed: int = 0) -> Dict[str, Any]:
-    """Within one speech: are listed words said more often than unlisted words with the same forecast?
-
-    Each listed word is matched to the 10 unlisted words of the same event with the closest forecast (on the log-odds scale).
-    """
+def same_forecast_pairs(cand: pd.DataFrame, listed_flag: np.ndarray, model: Any) -> pd.DataFrame:
+    """Each listed word with the 10 unlisted words of the same event that have the closest forecast (on the log-odds scale)."""
     p = np.clip(model.predict_proba(cand[FEATURES].to_numpy())[:, 1], 1e-4, 1 - 1e-4)
     z = np.log(p / (1 - p))
     rows = []
@@ -105,8 +102,12 @@ def excess_over_forecast(cand: pd.DataFrame, listed_flag: np.ndarray, model: Any
             near = b[max(0, j - 10) : j + 10]
             near = near[np.argsort(np.abs(z[near] - z[i]))[:10]]
             if np.abs(z[near] - z[i]).max() < 0.5:
-                rows.append((e, cand["y"].iat[i], cand["y"].to_numpy()[near].mean(), p[i]))
-    d = pd.DataFrame(rows, columns=["event", "listed", "unlisted", "forecast"])
+                rows.append((e, cand["term"].iat[i], cand["term"].to_numpy()[near], cand["y"].iat[i], cand["y"].to_numpy()[near].mean(), p[i]))
+    return pd.DataFrame(rows, columns=["event", "term", "near", "listed", "unlisted", "forecast"])
+
+
+def excess(d: pd.DataFrame, seed: int = 0) -> Dict[str, Any]:
+    """Within one speech: are listed words said more often than unlisted words with the same forecast?"""
     m, lo, hi = cluster_mean((d["listed"] - d["unlisted"]).to_numpy(), d["event"].to_numpy(), seed=seed)
     return {"words": len(d), "events": int(d["event"].nunique()), "said_listed": round(d["listed"].mean(), 3), "said_unlisted_same_forecast": round(d["unlisted"].mean(), 3),
             "forecast": round(d["forecast"].mean(), 3), "excess_points": [round(100 * x, 1) for x in (m, lo, hi)]}
@@ -235,8 +236,16 @@ def main() -> None:
     before = pd.concat(list(base_cand.values()))
     s = before.sample(min(len(before), 1_500_000), random_state=0)
     forecast = fit_boosted(s[FEATURES].to_numpy(), s["y"].to_numpy(int))
-    res["listed_vs_same_forecast"] = excess_over_forecast(cand, flag, forecast)
+    d = same_forecast_pairs(cand, flag, forecast)
+    res["listed_vs_same_forecast"] = excess(d)
     print("same forecast, same speech:", json.dumps(res["listed_vs_same_forecast"]))
+    from slf.markets.mechanism import mechanism
+
+    pd.DataFrame({"doc_id": ev["doc_id"].to_numpy()[d["event"]], "event": d["event"], "key": [terms[k].key for k in d["term"]], "near": [[terms[j].key for j in n] for n in d["near"]],
+                  "listed": d["listed"], "unlisted": d["unlisted"], "forecast": d["forecast"]}).to_parquet(a.out / f"same_forecast_pairs_{a.platform}.parquet", index=False)
+    res["mechanism"] = mechanism(h, ev, d, good, other)
+    for k, v in res["mechanism"].items():
+        print(f"{k}: {json.dumps(v)}")
     (a.out / f"listing_test_{a.platform}{'_no_bert' if a.no_bert else ''}.json").write_text(json.dumps(res, indent=1))
     logger.info("done in %.0fs", time.time() - t0)
 

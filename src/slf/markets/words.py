@@ -20,7 +20,7 @@ from scipy import sparse
 _TOKEN = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 _COUNT = re.compile(r"\(?\b(\d+)\s*\+?\s*(?:or more\s+)?times\)?|\((\d+)\+\)", re.I)
 FEATURES = ["last14", "last60", "genre100", "all_prior", "per1k_last14", "news1", "news7", "news60", "posts1", "posts7",
-            "posts60", "title_has", "title_sim", "genre_len"]
+            "posts60", "title_has", "title_sim", "genre_len", "similar20"]
 
 
 def tokens(text: str) -> List[str]:
@@ -64,7 +64,8 @@ def load_events(paths: Iterable[Path]) -> pd.DataFrame:
                 ts = pd.Timestamp(x["speech_timestamp_utc"])
                 day = ts.tz_convert("America/New_York").strftime("%Y-%m-%d") if exact else str(x["speech_date"])[:10]
                 rows.append({"doc_id": x["doc_id"], "day": day, "ts": ts, "exact": exact, "genre": x["genre"], "title": x["title"],
-                             "trump": x["trump_text"], "other": other})
+                             "trump": x["trump_text"], "other": other,
+                             "turns": [(t["speaker"] == "TRUMP", t["text"]) for t in turns]})
     df = pd.DataFrame(rows).sort_values(["day", "ts", "doc_id"]).reset_index(drop=True)
     df["n_words"] = [len(tokens(t)) for t in df["trump"]]
     return df
@@ -148,6 +149,17 @@ class History:
         self.embed_title = embed(self.titles) if embed else None
         self.embed_term = {t.key: v for t, v in zip(self.terms, embed([" ".join(t.aliases) for t in self.terms]))} if embed else {}
         self._same = {g: np.flatnonzero(self.genres == g) for g in set(self.genres)}
+        self.similar = self._similar_events(20) if embed else None
+
+    def _similar_events(self, k: int) -> np.ndarray:
+        """For each event the `k` earlier ones with the most similar title, same type first: what did he say at events like this?"""
+        out = np.full((len(self.ev), k), -1)
+        for e in range(len(self.ev)):
+            n = self.start[e]
+            if n >= k:
+                s = self.embed_title[:n] @ self.embed_title[e] + 0.1 * (self.genres[:n] == self.genres[e])
+                out[e] = np.argpartition(-s, k - 1)[:k]
+        return out
 
     def _daily(self, day: pd.Series, text: pd.Series, forms: Sequence[str], n_days: int) -> Counts:
         merged = [""] * n_days
@@ -188,5 +200,6 @@ class History:
                 cols.append(np.log1p((cum[d] - cum[np.maximum(0, d - n)]) / (1 if n < 60 else 8)))
         title = self.title_counts.of(t.forms)[at] > 0
         sim = self.embed_title[at] @ self.embed_term[t.key] if self.embed_term else np.zeros(len(at))
-        cols += [title.astype(float), sim, g_len]
+        like = overall if self.similar is None else np.where(self.similar[at, 0] >= 0, (said[self.similar[at]].sum(1) + 2 * overall) / (self.similar.shape[1] + 2), overall)
+        cols += [title.astype(float), sim, g_len, like]
         return np.column_stack(cols)

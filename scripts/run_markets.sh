@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh fresh|listing|bench|all [options for the listing test]
+# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh status|fresh|listing|bench|all [options for the listing test]
 # Reads data/processed and data/raw; writes only to data/markets.
 set -uo pipefail
 STEP=${1:-all}; shift || true
 ROOT=${ROOT:-/content/drive/MyDrive/speaker-language-forecasting}
 cd "$(dirname "$0")/.."
-export PYTHONPATH=src
+export PYTHONPATH=src PYTHONUNBUFFERED=1
 OUT=$ROOT/data/markets; IN=$ROOT/data/processed
 mkdir -p "$OUT/fresh"
 find_file() { find "$ROOT/data" -name "$1" -not -path "*/markets/*" | head -1; }
 NEWS=$(find_file daily_news_headlines.parquet); POSTS=$(find_file social_enriched.parquet)
 echo "news: $NEWS | posts: $POSTS"
+if [[ $STEP == status ]]; then
+  ls -la "$OUT"; pgrep -af slf.markets | cut -c1-90
+  python -c "import json; print(len(json.load(open('$OUT/prices_done.json'))), 'markets with prices')"
+fi
 if [[ $STEP == fresh || $STEP == all ]]; then
   python -m slf.data.build_fresh --out "$OUT/fresh" 2>&1 | tee "$OUT/fresh.log"
 fi
@@ -18,5 +22,5 @@ if [[ $STEP == listing || $STEP == all ]]; then
   python -m slf.markets.run_listing --processed "$IN" --news "$NEWS" --posts "$POSTS" --markets "$OUT/markets.parquet" --out "$OUT" "$@" 2>&1 | tee "$OUT/listing.log"
 fi
 if [[ $STEP == bench || $STEP == all ]]; then
-  python -m slf.markets.benchmark --matched "$OUT/matched_markets_both.parquet" --prices "$OUT/prices.parquet" --processed "$IN" --news "$NEWS" --posts "$POSTS" --out "$OUT" 2>&1 | tee "$OUT/bench.log"
+  python -m slf.markets.benchmark --matched "$OUT/matched_markets_both.parquet" --prices "$OUT/prices.parquet" --markets "$OUT/markets.parquet" --processed "$IN" --news "$NEWS" --posts "$POSTS" --out "$OUT" $([[ -f $OUT/sims.parquet ]] && echo --extra "$OUT/sims.parquet") 2>&1 | tee "$OUT/bench.log"
 fi

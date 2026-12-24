@@ -1,13 +1,14 @@
 """Score forecasts of "will he say it" against market prices taken at the same moment.
 
     python -m slf.markets.benchmark --matched matched_markets_kalshi.parquet --prices prices.parquet \
-        --processed DIR --news FILE --posts FILE --out DIR [--extra forecasts.parquet]
+        --markets markets.parquet --processed DIR --news FILE --posts FILE --out DIR [--extra forecasts.parquet]
 
 Every forecast for month M is fitted on markets that settled before month M:
   price        the market price h hours before the speech
   price_fixed  the price after correcting its known bias (logistic regression on its log-odds)
   history      what past speeches, news and posts say about the word (no market information)
-  blend        price and history together; the question is whether it beats price_fixed
+  settled      how earlier contracts on the same word settled (needs no transcript, so it is never weeks behind)
+  blend_*      price and the named forecasts together; the question is whether they beat price_fixed
 `--extra` adds columns (event, key, p_<name>), for example simulated speeches; each gets its own blend.
 """
 
@@ -72,6 +73,24 @@ def score(d: pd.DataFrame, arms: Sequence[str], ref: str) -> Dict[str, Any]:
     return out
 
 
+def settled_rate(markets: pd.DataFrame, keys: Sequence[str], when: np.ndarray, half_life_days: float = 45.0, weight: float = 3.0) -> np.ndarray:
+    """Recency-weighted YES rate of the word's contracts that closed before `when` (UTC seconds), shrunk to the rate of all earlier contracts."""
+    m = markets[markets["outcome"].notna()].sort_values("closes_at")
+    t = ((m["closes_at"] - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1)).to_numpy(float)
+    y = m["outcome"].to_numpy(float)
+    total = np.concatenate([[0.0], np.cumsum(y)])
+    by_key = {k: np.asarray(i) for k, i in m.reset_index(drop=True).groupby("key").indices.items()}
+    out = np.empty(len(keys))
+    for i, (k, w) in enumerate(zip(keys, when)):
+        n = np.searchsorted(t, w, "left")
+        prior = (total[n] + 2.0) / (n + 4.0)
+        j = by_key.get(k, np.array([], dtype=int))
+        j = j[t[j] < w]
+        d = 0.5 ** ((w - t[j]) / 86400 / half_life_days)
+        out[i] = ((d * y[j]).sum() + weight * prior) / (d.sum() + weight)
+    return out
+
+
 def history_forecast(ev: pd.DataFrame, h: History, d: pd.DataFrame, seed: int = 0) -> np.ndarray:
     """Boosted trees on what was known before each speech, refitted each month on earlier speeches (listed words or not)."""
     rng, out = np.random.default_rng(seed), np.full(len(d), np.nan)
@@ -95,6 +114,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ("--matched", "--prices", "--processed", "--news", "--posts", "--out"):
         p.add_argument(a, type=Path, required=True)
+    p.add_argument("--markets", type=Path, required=True, help="all markets, for the settled contracts")
     p.add_argument("--extra", type=Path)
     a = p.parse_args()
     ev = load_events([a.processed / f for f in ("sft_train_v2.jsonl", "sft_val_v2.jsonl", "eval_prospective_v2.jsonl")])
@@ -107,7 +127,9 @@ def main() -> None:
     d["month"] = ev["day"].str[:7].to_numpy()[d["event"]]
     h = History(ev, pd.read_parquet(a.news), pd.read_parquet(a.posts), terms, embed=embedder())
     d["history"] = history_forecast(ev, h, d)
-    names: List[str] = ["history"]
+    names: List[str] = ["history", "settled"]
+    every = pd.read_parquet(a.markets, columns=["word", "outcome", "closes_at"])
+    every["key"] = [make_term(w).key for w in every["word"].astype(str)]
     if a.extra:
         x = pd.read_parquet(a.extra)
         d = d.merge(x, on=["event", "key"], how="left")
@@ -119,6 +141,7 @@ def main() -> None:
     res: Dict[str, Any] = {}
     for hz in HORIZONS:
         q = d.assign(price=d["market_uid"].map(price_at(prices, start[exact], hz)))[exact].dropna(subset=["price"])
+        q["settled"] = settled_rate(every, q["key"].tolist(), start[q["market_uid"]].to_numpy(float) - (hz + 6) * 3600)
         q["price_fixed"] = walk_forward(q, ["price"])
         arms = ["price", "price_fixed"]
         for n in names:
@@ -127,6 +150,10 @@ def main() -> None:
             q.loc[s, f"{n}_fixed"] = walk_forward(q[s], [n])
             q.loc[s, f"blend_{n}"] = walk_forward(q[s], ["price", n])
             arms += [f"{n}_fixed", f"blend_{n}"]
+        full = q[names].notna().all(axis=1).to_numpy()
+        q["blend_all"] = np.nan
+        q.loc[full, "blend_all"] = walk_forward(q[full], ["price", *names])
+        arms.append("blend_all")
         res[f"{hz}h"] = score(q, arms, "price_fixed")
         print(f"\n{hz} h before: {res[f'{hz}h'].get('markets')} markets, {res[f'{hz}h'].get('events')} events, said {res[f'{hz}h'].get('said')}")
         for arm in arms:
