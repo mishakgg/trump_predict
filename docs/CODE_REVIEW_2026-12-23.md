@@ -85,6 +85,31 @@ conclusive. Combined with the rates, neither adds a detectable gain.
 RL did not improve the selector, and no checkpoint beats the header the model gets for free. The gate fails. With the
 heuristic selectors above also at about zero, this line (short snippets, fixed pool) should stop.
 
+### 27B and training data v3 (`scripts/run_data_and_scale.sh`, finished 2026-12-24 06:37 UTC)
+
+All documents scored with the SFT header. Gains are per-document means with 95% bootstrap CIs, positive is better.
+
+| Model | val BPB (107) | Gain vs 9B | prospective BPB (120) | Gain vs 9B |
+|---|---|---|---|---|
+| 9B-Base SFT, v2 data | 0.7171 | - | 0.7345 | - |
+| **27B SFT, v3_clean data** | **0.6786** | +0.0362 [+0.0341, +0.0379] | **0.6954** | +0.0374 [+0.0359, +0.0388] |
+| 27B, no SFT | 0.8935 | -0.2107 [-0.2227, -0.1980] | 0.8926 | -0.2006 [-0.2133, -0.1880] |
+
+452 steps, 9.4 h on an A100, peak 63 GB. The 27B also differs from the 9B in data (v3_clean), the header fix and
+precision (bf16 against 4-bit), so the gain is not purely model size. The 27B start point is post-trained; no 27B base
+model is public.
+
+4B pilots, 20% of the data, gain vs v2:
+
+| Training set | val | prospective |
+|---|---|---|
+| v3_clean (no quote tweets) | -0.0014 [-0.0020, -0.0009] | -0.0002 [-0.0009, +0.0005] |
+| v3_full (+ Truth Social days) | -0.0026 [-0.0034, -0.0017] | -0.0035 [-0.0043, -0.0028] |
+
+Neither data change helped on speeches. Truth Social days made them worse. v3_clean was used for the 27B because the
+script's rule keeps it unless it is clearly worse on prospective. That rule reads the prospective set, so the set is
+not untouched for this choice; the effect is tiny next to the 27B gain.
+
 ## Fixed
 
 | ID | Problem | Where | Confidence | Fix |
