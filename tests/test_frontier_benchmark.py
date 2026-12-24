@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import argparse
+import json
+import math
+
+import pytest
+
+from slf.baselines.frontier import FrontierEvaluator
+from slf.eval import frontier_benchmark as fb
+
+
+def _speech(i: int) -> dict:
+    return {
+        "doc_id": f"s{i}", "genre": "RALLY", "speech_date": f"2026-04-{i + 1:02d}",
+        "context_header": "[EVENT_META]\nDATE: x\n[/EVENT_META]\n[RECENT_POSTS]\n"
+        + "\n".join(f"<TRUTH_SOCIAL> [2026-04-01T0{j}:00:00Z] post{j} " + "z" * 400 for j in range(9)) + "\n[/RECENT_POSTS]",
+        "turns": [{"speaker": "OTHER", "text": "reporterword " * 30}, {"speaker": "TRUMP", "text": " ".join(f"alpha beta{chr(97 + j % 26)}," for j in range(80))},
+                  {"speaker": "OTHER", "text": "secret question"}, {"speaker": "TRUMP", "text": "short answer"}],
+    }
+
+
+def test_questions_are_fixed_spread_and_do_not_show_the_answer() -> None:
+    sp = [_speech(i) for i in range(6)]
+    a, b = fb.build_questions(sp, 15), fb.build_questions(sp[::-1], 15)
+    assert a == b and len({q["qid"] for q in a}) == 15
+    assert len({q["doc_id"] for q in a[:6]}) == 6
+    full = "".join(s.text for s in fb.build_speech_segments(sp[0], include_context=False))
+    for q in a:
+        t = q["full"]["transcript"]
+        assert full.startswith(t) and fb.normalize_word(full[len(t) :].split()[0]) == q["target"]
+        assert "reporterword" != q["target"] and "secret" not in t
+        assert t.endswith(q["matched"]["transcript"])
+
+
+def test_matched_header_keeps_the_newest_posts() -> None:
+    h = fb.short_header(_speech(0)["context_header"])
+    assert "post8" in h and "post4" in h and "post3" not in h and h.endswith("[/RECENT_POSTS]") and "DATE: x" in h
+
+
+def test_split_words_are_joined_and_spellings_merged() -> None:
+    lp = math.log
+    cands = [([" immig", "ration", " is"], [lp(.3), lp(.9), lp(.5)]), ([" the", " best"], [lp(.2), lp(.9)]), ([" The", " x"], [lp(.15), lp(.1)]),
+             ([" don", "'t", " know"], [lp(.1), lp(1.), lp(.1)])]
+    assert fb.rank_words(cands) == ["the", "immigration", "don't"]
+
+
+def _args(tmp_path, **kw):
+    d = dict(dir=tmp_path, limit=None, provider="openai", model_id="m", name="m", max_tokens_total=0, workers=4)
+    return argparse.Namespace(**{**d, **kw})
+
+
+def test_api_never_passes_the_cap_and_resumes_from_cache(tmp_path) -> None:
+    fb.write_jsonl(tmp_path / "questions.jsonl", fb.build_questions([_speech(i) for i in range(6)], 40))
+    calls = []
+
+    def fake(req):
+        calls.append(1)
+        return json.dumps({"top5": ["alpha", "b", "c", "d", "e"]}), fb.pessimistic_tokens(req) - 80, 20
+
+    ev = lambda: FrontierEvaluator("openai", "m", cache_path=tmp_path / "cache_m.jsonl", provider_fn=fake)
+    one = fb.run_api(_args(tmp_path, max_tokens_total=8000), ev())
+    assert 0 < one["answered"] < 40 and one["tokens_used"] <= 8000
+    n = len(calls)
+    two = fb.run_api(_args(tmp_path, max_tokens_total=8000), ev())
+    assert two["tokens_used"] <= 8000 and len(calls) - n <= 1 and two["answered"] >= one["answered"]
+
+
+def test_api_errors_hide_the_key_and_stop(tmp_path) -> None:
+    fb.write_jsonl(tmp_path / "questions.jsonl", fb.build_questions([_speech(i) for i in range(6)], 40))
+
+    def fail(req):
+        raise ValueError("401 bad key sk-proj-abc_123-xyz")
+
+    ev = FrontierEvaluator("openai", "m", cache_path=tmp_path / "c.jsonl", provider_fn=fail, max_retries=0)
+    with pytest.raises(SystemExit) as e:
+        fb.run_api(_args(tmp_path, max_tokens_total=10**6, workers=1), ev)
+    assert "sk-proj" not in str(e.value) and "sk-proj" not in (tmp_path / "usage_m.json").read_text()
+
+
+def test_report_compares_on_common_questions(tmp_path) -> None:
+    qs = fb.build_questions([_speech(i) for i in range(6)], 12)
+    fb.write_jsonl(tmp_path / "questions.jsonl", qs)
+    fb.write_jsonl(tmp_path / "answers_27b_sft.jsonl", [{"qid": q["qid"], "top5": [q["target"]]} for q in qs])
+    fb.write_jsonl(tmp_path / "answers_gpt.jsonl", [{"qid": q["qid"], "top5": ["zzz", q["target"]]} for q in qs[:6]])
+    r = fb.make_report(tmp_path, "27b_sft")["arms"]["gpt"]
+    assert r["n"] == r["common"]["n"] == 6 and r["top1"] == 0 and r["top5"] == 1 and r["common"]["ref_minus_arm_top1"]["mean"] == 1
+
+
+def test_local_prediction_runs_on_a_tiny_model() -> None:
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    from tokenizers import Tokenizer, decoders, models, pre_tokenizers
+
+    t = Tokenizer(models.BPE(vocab={c: i for i, c in enumerate(sorted(pre_tokenizers.ByteLevel.alphabet()))}, merges=[]))
+    t.pre_tokenizer, t.decoder = pre_tokenizers.ByteLevel(add_prefix_space=False), decoders.ByteLevel()
+    tok = transformers.PreTrainedTokenizerFast(tokenizer_object=t, pad_token="!", eos_token='"')
+    torch.manual_seed(0)
+    model = transformers.LlamaForCausalLM(transformers.LlamaConfig(vocab_size=256, hidden_size=16, intermediate_size=32, num_hidden_layers=1, num_attention_heads=2)).eval()
+    assert 0 < len(fb.predict_words(model, tok, "hello there")) <= 5
