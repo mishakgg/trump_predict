@@ -249,7 +249,7 @@ def run_list(out: Path) -> pd.DataFrame:
     return df
 
 
-def run_prices(out: Path, max_minutes: float, workers: int = 8) -> None:
+def run_prices(out: Path, max_minutes: float, workers: int = 16) -> None:
     df = pd.read_parquet(out / "markets.parquet")
     df = df[df.outcome.notna() & df.token_id.notna()]
     path, t0 = out / "prices.parquet", time.time()
@@ -257,8 +257,9 @@ def run_prices(out: Path, max_minutes: float, workers: int = 8) -> None:
     done_path = out / "prices_done.json"
     done = set(json.loads(done_path.read_text())) if done_path.exists() else set()
     todo = [r for r in df.to_dict("records") if r["market_uid"] not in done]
-    todo.sort(key=lambda r: r["closes_at"], reverse=True)
-    logger.info("prices: %d done, %d to do", len(done), len(todo))
+    matched = {u for f in out.glob("matched_markets_*.parquet") for u in pd.read_parquet(f, columns=["market_uid"])["market_uid"]}
+    todo.sort(key=lambda r: (r["market_uid"] in matched, r["closes_at"]), reverse=True)  # markets with a transcript first, then the newest
+    logger.info("prices: %d done, %d to do, %d of them with a transcript", len(done), len(todo), sum(r["market_uid"] in matched for r in todo))
 
     failed: List[str] = []
 
