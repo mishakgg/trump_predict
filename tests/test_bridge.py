@@ -109,6 +109,31 @@ def test_scores_do_not_depend_on_batching(world, lm):
     assert torch.allclose(together, alone, atol=1e-3)
 
 
+def test_recomputing_layers_saves_memory_and_keeps_gradients(world, lm, monkeypatch):
+    ts, ids, n, pools = example(world)
+
+    def run(forecaster):
+        bridge, held = open_bridge(), [0]
+        mem, gates = world[2](bridge, ts, pools)
+
+        def pack(x):
+            held[0] += x.numel()
+            return x
+
+        with torch.autograd.graph.saved_tensors_hooks(pack, lambda x: x):
+            nll = forecaster.nll(ids, n, bridge, mem, gates).sum()
+        nll.backward()
+        return nll.item(), torch.cat([p.grad.flatten() for p in bridge.parameters() if p.grad is not None]), held[0]
+
+    from slf.bridge import model
+    value, grad, small = run(lm)
+    monkeypatch.setattr(model, "_recompute_in_backward", lambda f: f)
+    plain_value, plain_grad, big = run(tiny_lm())
+    assert value == pytest.approx(plain_value, abs=1e-4)
+    assert torch.allclose(grad, plain_grad, atol=1e-4, rtol=1e-3)
+    assert small < 0.7 * big
+
+
 def test_default_layers_skip_the_last_one():
     types = (["linear_attention"] * 3 + ["full_attention"]) * 8
     assert default_layers(types) == (7, 15, 19, 27)

@@ -55,7 +55,7 @@ def test_every_stage_runs_and_is_skipped_when_done(tmp_path):
     for s in STAGES:
         assert (out / f"{s}.json").exists(), s
     ev = json.loads((out / "eval.json").read_text())
-    assert set(ev["val"]["bpb"]) == {"none", "text_posts", "text_all", "encoder", "encoder_wrong", "placebo", "posts+encoder", "posts+placebo"}
+    assert set(ev["val"]["bpb"]) == {"none", "text_posts", "text_posts16", "text_all", "encoder", "encoder_wrong", "placebo", "posts+encoder", "posts+placebo"}
     assert "gate_passed" in ev and json.loads((out / "data.json").read_text())["leakage"].startswith("none")
     assert set(json.loads((out / "rl.json").read_text())["mean_return"]) == {"group", "turn_gain", "gate_path", "gate_sweep"}
     again = ToyPilot(args)

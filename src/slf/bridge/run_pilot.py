@@ -4,6 +4,7 @@
 
   data      event store and single-post targets, with counts and a leakage check
   headroom  no training: does context as plain text help the frozen forecaster on posts?
+  sources   the same 16 posts with and without each other source, so "more posts" is not mistaken for "news helps"
   overfit   the encoder must overfit 50 posts, otherwise the wiring is wrong
   train     the encoder, and a placebo with the same parameters trained on contexts from other times
   eval      all arms on val and on the later test period, with day-level confidence intervals
@@ -32,7 +33,7 @@ from slf.bridge.store import SOURCES, EventStore, Target, assert_no_leak, build_
 from slf.bridge.train import Memory, Prompter, cluster_ratio_ci, recent_posts, score_arm, train_bridge, wrong_pool
 
 logger = logging.getLogger("slf.bridge")
-STAGES = ("data", "headroom", "overfit", "train", "eval", "credit", "rl")
+STAGES = ("data", "headroom", "sources", "overfit", "train", "eval", "credit", "rl")
 SFT_ADAPTER = "outputs/checkpoints/sft_qwen35_4b/final_adapter"
 
 
@@ -96,13 +97,17 @@ class Pilot:
         return obj
 
     def compare(self, targets: Sequence[Target], arms: Dict[str, Dict[str, Any]], pairs: Sequence[Sequence[str]], tag: str) -> Dict[str, Any]:
-        bits, rows = {}, [{"target_id": t.target_id, "day": t.cluster} for t in targets]
+        path = self.out / f"{tag}_rows.csv"
+        rows = pd.DataFrame({"target_id": [t.target_id for t in targets], "day": [t.cluster for t in targets]})
+        if path.exists():  # arms already scored on these targets are reused, also after a disconnect
+            old = pd.read_csv(path, dtype={"target_id": str})
+            rows = old if old["target_id"].tolist() == rows["target_id"].tolist() else rows
         for name, kw in arms.items():
-            bits[name], nb = score_arm(self.lm, self.prompter, targets, **kw)
-            for r, b, n in zip(rows, bits[name], nb):
-                r[name], r["bytes"] = float(b), float(n)
-            logger.info("%s | %-14s %.5f bpb", tag, name, bits[name].sum() / nb.sum())
-        pd.DataFrame(rows).to_csv(self.out / f"{tag}_rows.csv", index=False)
+            if name not in rows:
+                rows[name], rows["bytes"] = score_arm(self.lm, self.prompter, targets, **kw)
+                rows.to_csv(path, index=False)
+            logger.info("%s | %-14s %.5f bpb", tag, name, rows[name].sum() / rows["bytes"].sum())
+        bits, nb = {name: rows[name].to_numpy() for name in arms}, rows["bytes"].to_numpy()
         days = [t.cluster for t in targets]
         gains = {f"{a} over {b}": cluster_ratio_ci(bits[b] - bits[a], nb, days) for a, b in pairs}
         for k, g in gains.items():
@@ -130,6 +135,13 @@ class Pilot:
         pairs = [(k, "none") for k in arms if k != "none"] + [("text_all", "text_posts"), ("text_all", "text_wrong")]
         return self.compare(self.val, arms, pairs, "headroom_val")
 
+    def sources(self) -> Any:
+        s = self.store
+        keep = lambda *names: {"max_header": 6144, "text": lambda t: [i for i in s.fixed_pool(t.ts) if SOURCES[s.source[i]] in names]}
+        arms = {"text_posts16": keep("post"), "text_all": keep(*SOURCES)}
+        arms.update({f"posts16+{n}": keep("post", n) for n in SOURCES[1:]})
+        return self.compare(self.val, arms, [(a, "text_posts16") for a in arms if a != "text_posts16"], "headroom_val")
+
     def overfit(self) -> Any:
         few = even_sample(self.split["encoder"], 50)
         bits, nb = score_arm(self.lm, self.prompter, few)
@@ -154,7 +166,8 @@ class Pilot:
         right, wrong = lambda t: (s.fixed_pool(t.ts), t.ts), lambda t: wrong_pool(s, t)
         posts = {"text": lambda t: recent_posts(s, t.ts)}
         arms = {
-            "none": {}, "text_posts": posts, "text_all": {"text": lambda t: s.fixed_pool(t.ts), "max_header": 6144},
+            "none": {}, "text_posts": posts,
+            "text_posts16": {"text": lambda t: s.search("post", t.ts, 14.0, 16), "max_header": 6144}, "text_all": {"text": lambda t: s.fixed_pool(t.ts), "max_header": 6144},
             "encoder": {"bridge": real, "memory": self.memory, "pool": right},
             "encoder_wrong": {"bridge": real, "memory": self.memory, "pool": wrong},
             "placebo": {"bridge": fake, "memory": self.memory, "pool": wrong},
@@ -162,6 +175,7 @@ class Pilot:
             "posts+placebo": {**posts, "bridge": fake, "memory": self.memory, "pool": wrong},
         }
         pairs = [("encoder", "none"), ("encoder", "placebo"), ("encoder", "encoder_wrong"), ("encoder", "text_all"),
+                 ("text_all", "text_posts16"),
                  ("posts+encoder", "text_posts"), ("posts+encoder", "posts+placebo")]
         out = {name: self.compare(ts, arms, pairs, f"eval_{name}") for name, ts in (("val", self.val), ("test", self.test))}
         need = ("encoder over none", "encoder over placebo")
@@ -242,6 +256,10 @@ class Pilot:
         if not todo:
             logger.info("nothing to do; results are in %s", self.out)
             return
+        for stage in self.a.redo:
+            tags = {"headroom": ["headroom_val"], "eval": ["eval_val", "eval_test"]}.get(stage, [])
+            for tag in tags:
+                (self.out / f"{tag}_rows.csv").unlink(missing_ok=True)
         self.load_data()
         for stage in todo:
             if stage != "data" and not hasattr(self, "lm"):
@@ -278,6 +296,8 @@ def main() -> None:
     for noisy in ("httpx", "huggingface_hub", "kernels", "transformers"):
         logging.getLogger(noisy).setLevel(logging.ERROR)
     torch.set_float32_matmul_precision("high")
+    if torch.cuda.is_available():  # the Triton kernels allocate outside PyTorch, so leave them room
+        torch.cuda.set_per_process_memory_fraction(0.9)
     Pilot(a).run()
 
 
