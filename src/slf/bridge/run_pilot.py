@@ -165,20 +165,22 @@ class Pilot:
         s = self.store
         right, wrong = lambda t: (s.fixed_pool(t.ts), t.ts), lambda t: wrong_pool(s, t)
         posts = {"text": lambda t: recent_posts(s, t.ts)}
+        posts16 = {"text": lambda t: s.search("post", t.ts, 14.0, 16), "max_header": 6144}
         arms = {
-            "none": {}, "text_posts": posts,
-            "text_posts16": {"text": lambda t: s.search("post", t.ts, 14.0, 16), "max_header": 6144}, "text_all": {"text": lambda t: s.fixed_pool(t.ts), "max_header": 6144},
+            "none": {}, "text_posts": posts, "text_posts16": posts16, "text_all": {"text": lambda t: s.fixed_pool(t.ts), "max_header": 6144},
             "encoder": {"bridge": real, "memory": self.memory, "pool": right},
             "encoder_wrong": {"bridge": real, "memory": self.memory, "pool": wrong},
             "placebo": {"bridge": fake, "memory": self.memory, "pool": wrong},
             "posts+encoder": {**posts, "bridge": real, "memory": self.memory, "pool": right},
             "posts+placebo": {**posts, "bridge": fake, "memory": self.memory, "pool": wrong},
+            "posts16+encoder": {**posts16, "bridge": real, "memory": self.memory, "pool": right},
         }
         pairs = [("encoder", "none"), ("encoder", "placebo"), ("encoder", "encoder_wrong"), ("encoder", "text_all"),
-                 ("text_all", "text_posts16"),
+                 ("text_all", "text_posts16"), ("encoder", "text_posts16"), ("posts16+encoder", "text_posts16"),
                  ("posts+encoder", "text_posts"), ("posts+encoder", "posts+placebo")]
         out = {name: self.compare(ts, arms, pairs, f"eval_{name}") for name, ts in (("val", self.val), ("test", self.test))}
-        need = ("encoder over none", "encoder over placebo")
+        # 16 posts as plain text cost nothing to train, so beating only "none" would prove little
+        need = ("encoder over none", "encoder over placebo", "encoder over text_posts16")
         out["gate_passed"] = all(out["val"]["gains"][k]["lo"] > 0 for k in need)
         out["useful_on_top_of_posts"] = all(out[s]["gains"]["posts+encoder over posts+placebo"]["lo"] > 0 for s in ("val", "test"))
         return out
@@ -265,7 +267,7 @@ class Pilot:
             if stage != "data" and not hasattr(self, "lm"):
                 self.load_models()
             if stage == "rl" and not self.a.force_rl and not json.loads((self.out / "eval.json").read_text())["gate_passed"]:
-                logger.info("STOP: the encoder does not beat both no context and the placebo, so there is nothing for an agent to optimise")
+                logger.info("STOP: the encoder does not beat no context, the placebo and 16 posts as plain text, so there is nothing for an agent to optimise")
                 return
             logger.info("=== %s ===", stage)
             t0 = time.time()
