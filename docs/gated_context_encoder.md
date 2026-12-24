@@ -34,11 +34,12 @@ Wikipedia headlines can be edited after their date, which this rule cannot see.
 **Splits:** encoder training to Jun 2025, agent Jul-Oct 2025, val Nov 2025 - 9 Feb 2026, test from
 3 Mar 2026. The test period has been used in earlier experiments, so it is not an untouched test set.
 
-## Gates (decided before any run)
+## Gates
 
 1. `headroom`: does context as plain text help on posts at all? Informative, does not stop the run.
 2. `eval`: on val, the encoder must beat **no context** and a **placebo** (same parameters, trained on
-   contexts from unrelated times), both with a 95% CI above 0. Otherwise the RL stage does not start.
+   contexts from unrelated times) and **16 recent posts as plain text**, each with a 95% CI above 0. Otherwise the RL
+   stage does not start. The third condition was added on 2026-12-25, after `headroom` and before any encoder result.
 3. For practical value it must also beat `posts + placebo` when recent posts are in the header.
 
 ## Headroom on val posts (v1 4B, 500 posts, plain-text context, no training)
@@ -54,8 +55,17 @@ Wikipedia headlines can be edited after their date, which this rule cannot see.
 | all sources, wrong dates | 0.9968 | +0.0115 [+0.0068, +0.0163] |
 
 Correctly dated context beats wrong-date context by +0.0300 [+0.0195, +0.0421], so context matters far more for posts
-than it did for speeches. This does NOT show that news helps: each other source alone hurts, and `all` also has 8 more
-posts than the posts-only arm. The `sources` stage separates the two.
+than it did for speeches. The gain over 8 posts comes from more posts, not from news: 16 posts alone reach 0.9640, better
+than the 0.9668 of the same 16 posts plus all other sources (`sources` stage).
+
+| Added to 16 posts | Gain over 16 posts alone |
+|---|---|
+| news | -0.0003 [-0.0010, +0.0004] |
+| White House documents | -0.0022 [-0.0028, -0.0016] |
+| speech excerpts | -0.0036 [-0.0048, -0.0025] |
+| all three | -0.0028 [-0.0040, -0.0017] |
+
+The v1 4B was never trained to read these sources as text, so this does not rule out that the encoder can use them.
 
 ## Credit rules for the search agent
 
