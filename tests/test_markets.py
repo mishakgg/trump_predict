@@ -171,3 +171,11 @@ def test_polymarket_rows_read_settlement():
 def test_make_term_key_ignores_order():
     assert make_term("Gas / Oil").key == make_term("oil / gas").key
     assert make_term("Iran (5+ times)").key == "iran (5+)"
+
+
+def test_simulations_become_contract_probabilities():
+    from slf.markets.from_sims import convert
+
+    m = pd.DataFrame({"event": [0, 0, 1], "key": "", "word": ["Wall", "Iran (2+ times)", "Wall"]})
+    got = convert(m, ["d0", "d1"], {"d0": ["the wall. Iran", "Iran and Iran's wall", "nothing"]}).set_index("key")
+    assert got["p_sims"].to_dict() == {"wall": pytest.approx(2.5 / 4), "iran (2+)": pytest.approx(1.5 / 4)}
