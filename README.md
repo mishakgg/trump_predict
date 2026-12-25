@@ -25,7 +25,8 @@ trump_predict/
 │   ├── 02_evaluate_and_calibrate.ipynb# Evaluation & post-hoc calibration notebook
 │   ├── 03_rl_context_and_brier.ipynb  # RL context selection & Brier calibration notebook
 │   ├── 04_gemini_comparison.ipynb     # Frontier Gemini/GPT comparison notebook
-│   └── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
+│   ├── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
+│   └── 07_media_corpus.ipynb          # Training set v4 from recordings (see docs/media_corpus.md)
 ├── src/slf/                           # Clean Python package (`speaker-language-forecasting`)
 │   ├── config.py                      # Model IDs, chronological cutoffs, paths
 │   ├── data/                          # Downloaders (GovInfo DCPD, APP, News, HF), dedup, corpus builders
@@ -34,6 +35,7 @@ trump_predict/
 │   ├── eval/                          # 8K sliding-window eval, frontier head-to-head, base screening/ensembling, causal TTT
 │   └── rl/                            # Arm A v1 & v2 (5-source pools, 15-feature policy, ListNet+GRPO), dynamic retrieval, Arm C keywords
 │   (also src/slf/bridge/: gated context encoder, gate credits, search agent)
+│   (also src/slf/media/: recordings -> Whisper + diarization -> Trump voice ID -> training set v4)
 ├── tests/                             # Automated CPU unit tests (44 tests — leakage guards, metrics, RL math, post-Stage-4 modules)
 ├── models/                            # SFT-trained LoRA adapter weights (tracked via Git LFS)
 │   ├── sft_qwen35_27b_v3/             # Full 1-epoch Qwen3.5-27B SFT, the best model (best_adapter + config/history)

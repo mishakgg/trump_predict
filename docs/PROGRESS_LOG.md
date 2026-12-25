@@ -137,3 +137,18 @@ Results will be appended here and committed to GitHub as each stage completes:
 - [ ] **Priority #2 — Arm C (Keyword-Mention Forecasting):** Calibrated BCE head + causal historical term priors (`C1`) vs. Reason-then-Forecast Brier-GRPO (`C2`) on `9B-Base` SFT + Arm A v2 context.
 - [ ] **Priority #3 — Larger / Cross-Family Base Model & Probability Ensembling:** 5-min base BPB screen (`Qwen3-14B-Base`, `Mistral-Small-24B-Base-2501`, optional `Qwen3.5-35B-A3B-Base` on A100) → SFT + log-linear ensembling with `9B-Base` SFT.
 - [ ] **Priority #5 — Causal Test-Time Adaptation (TTT) + Dynamic Temperature Scaling** on long rallies (`>= 4,000` tokens).
+
+---
+
+## 2026-12-25: Training set v4 from recordings (code only)
+
+- New package `src/slf/media/` (discover, download, asr, assemble, build_v4), runner
+  `scripts/run_media_pipeline.sh`, notebook `07_media_corpus.ipynb`, design and rules in
+  [media_corpus.md](media_corpus.md). 11 CPU tests in `tests/test_media_pipeline.py`.
+- Why: v2 train has 64 interviews and 2 debates, and nothing unscripted from 2021-2024 except rallies.
+- Sources: White House footage (calibration against GPO), RSBN event streams, his own channel,
+  26 podcast and radio feeds, 25 reviewed search seeds, and the APP debates category.
+- Roll Call Factbase is not used in any form: its robots.txt blocks AI-training crawlers.
+- `eval_v2_protocol --extra-path` scores an extra held-out set (`eval_extra_v4.jsonl`), and
+  `compare_arms --rule media` applies the pilot rule fixed in the doc.
+- Nothing has been downloaded or transcribed yet.

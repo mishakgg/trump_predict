@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Mapping
 
 from slf.rl.reward import speech_cluster_bootstrap_ci
 
-SETS = ("val_with_header", "prospective_with_header")
+SETS = ("val_with_header", "prospective_with_header", "extra_with_header")
 
 
 def compare(report: Mapping[str, Any], ref: str) -> Dict[str, Any]:
@@ -61,6 +61,27 @@ def choose_train_set(report: Mapping[str, Any]) -> Dict[str, Any]:
     return {"choice": choice, "why": why, "vs_v2": vs_v2}
 
 
+def choose_media_set(report: Mapping[str, Any]) -> Dict[str, Any]:
+    """Pick between the media pilot arms `v3_clean`, `v4` and `v4_pre2015` (rule fixed before any run).
+
+    Same rule as `v3_full` above: an arm with more data replaces the smaller one only if its mean gain is
+    positive on both validation and prospective speeches. The extra interview set is reported, not used
+    to decide, because only the media arms have seen that genre in quantity.
+    """
+    def gain(r: Mapping[str, Any], st: str, arm: str) -> float:
+        return float((r["sets"].get(st, {}).get(arm, {}).get("gain_vs_ref") or {}).get("mean", -1.0))
+
+    choice, why = "v3_clean", "default: the media arms did not beat v3_clean on both sets"
+    vs_base = compare(report, "v3_clean")
+    if "v4" in report["arms"] and gain(vs_base, "val_with_header", "v4") > 0 and gain(vs_base, "prospective_with_header", "v4") > 0:
+        choice, why = "v4", "v4 beats v3_clean on both validation and prospective"
+        if "v4_pre2015" in report["arms"]:
+            vs_v4 = compare(report, "v4")
+            if gain(vs_v4, "val_with_header", "v4_pre2015") > 0 and gain(vs_v4, "prospective_with_header", "v4_pre2015") > 0:
+                choice, why = "v4_pre2015", "v4_pre2015 beats v4 on both validation and prospective"
+    return {"choice": choice, "why": why, "vs_v3_clean": vs_base}
+
+
 def table(res: Mapping[str, Any]) -> str:
     lines: List[str] = []
     for st, rows in res["sets"].items():
@@ -78,10 +99,11 @@ def main() -> None:
     p.add_argument("--ref", required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--choose-out", type=Path, default=None, help="Also pick the training set (4B pilot arms)")
+    p.add_argument("--rule", choices=["v3", "media"], default="v3", help="Which pilot decision rule --choose-out applies")
     args = p.parse_args()
     report = json.loads(args.report.read_text(encoding="utf-8"))
     if args.choose_out:
-        pick = choose_train_set(report)
+        pick = choose_media_set(report) if args.rule == "media" else choose_train_set(report)
         args.choose_out.write_text(json.dumps({k: pick[k] for k in ("choice", "why")}, indent=2), encoding="utf-8")
         print(f"CHOICE {pick['choice']}: {pick['why']}")
     res = compare(report, args.ref)
