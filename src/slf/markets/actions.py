@@ -90,14 +90,17 @@ def logit(p):
 
 
 def walk_forward(d, columns, parts=8, first=0.3):
-    """Every forecast comes from a model fitted only on markets that had closed before its moment."""
+    """Every forecast comes from a model fitted only on markets that had closed, and whose deadline had passed, before its moment.
+
+    Without the deadline rule the fit would see early "yes" answers and miss the "no" answers still to come.
+    """
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
     out = np.full(len(d), np.nan)
-    edges = d["t"].quantile(np.linspace(first, 1, parts + 1)).to_numpy()
+    edges = d["t"].quantile(np.linspace(first, 1, parts + 1)).to_numpy().copy()
     edges[-1] += 1
     for a, b in zip(edges[:-1], edges[1:]):
-        test, train = ((d["t"] >= a) & (d["t"] < b)).to_numpy(), (d["closed"] < a).to_numpy()
+        test, train = ((d["t"] >= a) & (d["t"] < b)).to_numpy(), (d[["closed", "deadline"]].max(axis=1) < a).to_numpy()
         if test.sum() == 0 or train.sum() < 100 or d.loc[train, "outcome"].nunique() < 2:
             continue
         s = StandardScaler().fit(d.loc[train, columns])

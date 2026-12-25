@@ -21,10 +21,10 @@ def test_walk_forward_uses_only_closed_markets():
     t = np.sort(rng.uniform(0, 1000, n))
     x = rng.normal(size=n)
     y = (rng.uniform(size=n) < 1 / (1 + np.exp(-2 * x))).astype(float)
-    d = pd.DataFrame({"t": t, "closed": t + 50, "x": x, "outcome": y})
+    d = pd.DataFrame({"t": t, "closed": t + 20, "deadline": t + 50, "x": x, "outcome": y})
     a = walk_forward(d, ["x"])
     d2 = d.copy()
-    late = d2["closed"] >= d2["t"].quantile(0.65)
+    late = d2["deadline"] >= d2["t"].quantile(0.65)
     d2.loc[late, "outcome"] = 1 - d2.loc[late, "outcome"]
     b = walk_forward(d2, ["x"])
     early = (t < d["t"].quantile(0.6)) & ~np.isnan(a)
