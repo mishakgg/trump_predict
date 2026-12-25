@@ -137,3 +137,87 @@ Results will be appended here and committed to GitHub as each stage completes:
 - [ ] **Priority #2 — Arm C (Keyword-Mention Forecasting):** Calibrated BCE head + causal historical term priors (`C1`) vs. Reason-then-Forecast Brier-GRPO (`C2`) on `9B-Base` SFT + Arm A v2 context.
 - [ ] **Priority #3 — Larger / Cross-Family Base Model & Probability Ensembling:** 5-min base BPB screen (`Qwen3-14B-Base`, `Mistral-Small-24B-Base-2501`, optional `Qwen3.5-35B-A3B-Base` on A100) → SFT + log-linear ensembling with `9B-Base` SFT.
 - [ ] **Priority #5 — Causal Test-Time Adaptation (TTT) + Dynamic Temperature Scaling** on long rallies (`>= 4,000` tokens).
+
+---
+
+## 2026-12-25: Training set v4 from recordings (code only)
+
+- New package `src/slf/media/` (discover, download, asr, assemble, build_v4), runner
+  `scripts/run_media_pipeline.sh`, notebook `07_media_corpus.ipynb`, design and rules in
+  [media_corpus.md](media_corpus.md). 11 CPU tests in `tests/test_media_pipeline.py`.
+- Why: v2 train has 64 interviews and 2 debates, and nothing unscripted from 2021-2024 except rallies.
+- Sources: White House footage (calibration against GPO), RSBN event streams, his own channel,
+  26 podcast and radio feeds, 25 reviewed search seeds, and the APP debates category.
+- Roll Call Factbase is not used in any form: its robots.txt blocks AI-training crawlers.
+- `eval_v2_protocol --extra-path` scores an extra held-out set (`eval_extra_v4.jsonl`), and
+  `compare_arms --rule media` applies the pilot rule fixed in the doc.
+- Nothing has been downloaded or transcribed yet.
+
+---
+
+## 2026-12-25: Word markets, header gains, quote check, model mixing
+
+Results only. The code and full write-ups are in PR #20 (`docs/word_markets.md`) and PR #23 (`docs/extensions.md`).
+Raw reports: `results/level_up/`. Intervals are 95% and resample whole speeches or events. The model runs used an L4 with
+4-bit weights for every model, on 150 evenly spaced prospective speeches (`720,301` Trump tokens), so compare them only
+with each other. No model was trained.
+
+### Forecasts against betting prices (`market_benchmark.json`)
+Brier score on "will Trump say X" contracts from Kalshi and Polymarket; lower is better.
+
+| Time before the event | Contracts (events) | Price | Our history forecast | Best blend against the price |
+|---|---:|---:|---:|---|
+| Midnight before | `4,473` (`144`) | `0.1733` | `0.2173` | `+0.0018` `[-0.0007, +0.0042]` |
+| 24 hours | `1,317` (`30`) | `0.1583` | `0.2156` | `-0.0004` `[-0.0060, +0.0046]` |
+| 3 hours | `4,282` (`120`) | `0.1683` | `0.2245` | `-0.0004` `[-0.0025, +0.0017]` |
+| 1 hour | `4,545` (`123`) | `0.1651` | `0.2243` | `-0.0001` `[-0.0021, +0.0017]` |
+
+**Null result: nothing beats the market price.** Two false gains were caught on the way: Kalshi prices read 100 times too
+small, and event titles written after the speech.
+
+### Does betting change what he says? (`listing_test_both.json`, `mechanism_followup.json`)
+Percentage points, listed word against a control word, covered speech against 14 earlier periods. Elkobi and Karell report
+such a jump and read it as an effect of betting.
+
+| | Other form of the word | Similar word (BERT) |
+|---|---|---|
+| All listings | `+17.8` `[13.1, 22.1]` | `+9.2` `[7.5, 11.0]` |
+| First listing of each word | `+25.2` `[16.1, 33.7]` | `+17.1` `[14.1, 20.1]` |
+| Unlisted words picked by our listing rule, same speeches | `+1.1` `[-1.3, 3.5]` | `-1.2` `[-2.5, 0.2]` |
+| Rule-picked words in 2017-2020, before these markets | `-0.8` `[-2.5, 0.7]` | `-1.7` `[-2.9, -0.5]` |
+
+- The jump replicates, and choosing timely words does not explain it.
+- Same speech, same forecast: listed words are said `12.5` points `[11.0, 14.0]` more often than unlisted ones.
+- The details do not look like words said to settle bets: single mentions do not rise (`+0.4` `[-0.6, 1.5]`), five or more
+  do (`+4.7` `[3.8, 5.6]`), and more money does not mean a larger excess (`-2.3` points per tenfold `[-4.9, 0.2]`).
+- **Open:** no excess at 2024 campaign rallies (`-1.5` `[-5.1, 2.0]`), a clear one at rallies as president (`+11.3`
+  `[8.4, 14.3]`; `+10.2` `[6.4, 14.1]` at the campaign's mix of forecasts).
+
+### Where recent posts help (`word_classes_27b.json`, `word_classes_9b.json`)
+- Correct header against no posts: `+0.0020` BPB `[0.0017, 0.0024]` for the 27B, `+0.0017` `[0.0014, 0.0020]` for the 9B.
+- First mentions in a speech are `16%` of the tokens and carry `64%` of the 27B's gain (`59%` for the 9B). First mention of
+  a place: `0.140` bits per token `[0.098, 0.186]`; later mentions: `0.012`.
+
+### What tuning taught the 9B, and a quote check (`quote_check.json`)
+- BPB saved by tuning: Trump `+0.077`, other people in the same transcripts `-0.005`, Biden `-0.021`.
+- AUC, Trump against other people at the same events, 60 tokens: `0.913` `[0.891, 0.931]`; a letter-pattern baseline gets
+  `0.856` `[0.833, 0.877]`. Against Biden, whom the baseline was trained on, the baseline is as good or better.
+
+### Mixing models and a phrase memory (`mixing.json`)
+Weights fitted on 60 validation speeches.
+
+| | BPB | Gain over the 27B |
+|---|---:|---|
+| `27B` | `0.6961` | — |
+| `27B` + memory of the training speeches | `0.6957` | `+0.0004` `[0.0003, 0.0005]` |
+| `27B` + memory of all earlier speeches | `0.6934` | `+0.0027` `[0.0019, 0.0036]` |
+| `27B` + `9B` | `0.6917` | `+0.0044` `[0.0042, 0.0045]` |
+| **`27B` + `9B` + memory of all earlier speeches** | **`0.6896`** | **`+0.0065`** `[0.0057, 0.0073]` |
+
+The memory of all earlier speeches needs each transcript within a day; official ones take about two months. No test speech
+is a near-copy of an earlier one.
+
+### Not run yet
+- [ ] Simulated speeches as word forecasts, and whether a model that knows nothing about the bets also prefers the listed
+  words. Needs a GPU with 40 GB or more.
+- [ ] Models for other speakers, and a quote check against fakes written by our own 27B.

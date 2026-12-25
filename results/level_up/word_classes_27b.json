@@ -1,0 +1,650 @@
+{
+ "n_speeches": 150,
+ "n_tokens": 720301,
+ "tagger": "spacy",
+ "bits_per_byte": {
+  "correct": 0.69611,
+  "no_posts": 0.69813,
+  "wrong_date": 0.69741
+ },
+ "bpb_gain_vs_no_posts": {
+  "value": 0.002018,
+  "ci_lo": 0.001689,
+  "ci_hi": 0.002378
+ },
+ "bpb_gain_vs_wrong_date": {
+  "value": 0.0013,
+  "ci_lo": 0.000956,
+  "ci_hi": 0.001666
+ },
+ "classes": {
+  "person_org_names": {
+   "n_tokens": 19552,
+   "token_share": 0.0271,
+   "gain_vs_no_posts": {
+    "value": 0.03149,
+    "ci_lo": 0.020503,
+    "ci_hi": 0.043155
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.10233,
+    "ci_lo": 0.071029,
+    "ci_hi": 0.135531
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.021834,
+    "ci_lo": 0.01092,
+    "ci_hi": 0.033346
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.110115,
+    "ci_lo": 0.059965,
+    "ci_hi": 0.165191
+   }
+  },
+  "places": {
+   "n_tokens": 9211,
+   "token_share": 0.0128,
+   "gain_vs_no_posts": {
+    "value": 0.058614,
+    "ci_lo": 0.041068,
+    "ci_hi": 0.078081
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.089732,
+    "ci_lo": 0.063586,
+    "ci_hi": 0.118424
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.03276,
+    "ci_lo": 0.012897,
+    "ci_hi": 0.053323
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.077834,
+    "ci_lo": 0.033965,
+    "ci_hi": 0.122925
+   }
+  },
+  "numbers": {
+   "n_tokens": 16979,
+   "token_share": 0.0236,
+   "gain_vs_no_posts": {
+    "value": 0.011004,
+    "ci_lo": 0.005895,
+    "ci_hi": 0.017163
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.031052,
+    "ci_lo": 0.017393,
+    "ci_hi": 0.045588
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.007752,
+    "ci_lo": 0.002161,
+    "ci_hi": 0.013694
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.033952,
+    "ci_lo": 0.010191,
+    "ci_hi": 0.057747
+   }
+  },
+  "other_nouns": {
+   "n_tokens": 83235,
+   "token_share": 0.1156,
+   "gain_vs_no_posts": {
+    "value": 0.02078,
+    "ci_lo": 0.01598,
+    "ci_hi": 0.025817
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.28747,
+    "ci_lo": 0.246938,
+    "ci_hi": 0.327168
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.014989,
+    "ci_lo": 0.009923,
+    "ci_hi": 0.019912
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.321814,
+    "ci_lo": 0.257908,
+    "ci_hi": 0.392898
+   }
+  },
+  "other_content": {
+   "n_tokens": 99459,
+   "token_share": 0.1381,
+   "gain_vs_no_posts": {
+    "value": 0.010358,
+    "ci_lo": 0.008156,
+    "ci_hi": 0.012787
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.171215,
+    "ci_lo": 0.142193,
+    "ci_hi": 0.199907
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.006905,
+    "ci_lo": 0.004324,
+    "ci_hi": 0.009473
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.177137,
+    "ci_lo": 0.125336,
+    "ci_hi": 0.230028
+   }
+  },
+  "function_words": {
+   "n_tokens": 351168,
+   "token_share": 0.4875,
+   "gain_vs_no_posts": {
+    "value": 0.004377,
+    "ci_lo": 0.003405,
+    "ci_hi": 0.005515
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.255483,
+    "ci_lo": 0.217053,
+    "ci_hi": 0.296583
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.002725,
+    "ci_lo": 0.001775,
+    "ci_hi": 0.00371
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.246816,
+    "ci_lo": 0.198198,
+    "ci_hi": 0.291274
+   }
+  },
+  "stage_notes": {
+   "n_tokens": 12974,
+   "token_share": 0.018,
+   "gain_vs_no_posts": {
+    "value": 0.004345,
+    "ci_lo": 0.002102,
+    "ci_hi": 0.006612
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.00937,
+    "ci_lo": 0.004419,
+    "ci_hi": 0.015007
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.002362,
+    "ci_lo": 0.000731,
+    "ci_hi": 0.004011
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.007905,
+    "ci_lo": 0.002463,
+    "ci_hi": 0.014797
+   }
+  },
+  "punctuation": {
+   "n_tokens": 127723,
+   "token_share": 0.1773,
+   "gain_vs_no_posts": {
+    "value": 0.002513,
+    "ci_lo": 0.001633,
+    "ci_hi": 0.003402
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.053349,
+    "ci_lo": 0.034536,
+    "ci_hi": 0.072648
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.000741,
+    "ci_lo": -7.5e-05,
+    "ci_hi": 0.00159
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.024427,
+    "ci_lo": -0.002727,
+    "ci_hi": 0.050498
+   }
+  }
+ },
+ "first_or_repeat": {
+  "first": {
+   "n_tokens": 118713,
+   "token_share": 0.1648,
+   "gain_vs_no_posts": {
+    "value": 0.032333,
+    "ci_lo": 0.027345,
+    "ci_hi": 0.037753
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.637947,
+    "ci_lo": 0.602118,
+    "ci_hi": 0.67974
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.020543,
+    "ci_lo": 0.015669,
+    "ci_hi": 0.025688
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.629058,
+    "ci_lo": 0.563316,
+    "ci_hi": 0.707868
+   }
+  },
+  "repeat": {
+   "n_tokens": 473865,
+   "token_share": 0.6579,
+   "gain_vs_no_posts": {
+    "value": 0.00392,
+    "ci_lo": 0.003001,
+    "ci_hi": 0.004864
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.308704,
+    "ci_lo": 0.265446,
+    "ci_hi": 0.346488
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.002835,
+    "ci_lo": 0.00175,
+    "ci_hi": 0.003977
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.346515,
+    "ci_lo": 0.267301,
+    "ci_hi": 0.409222
+   }
+  },
+  "punctuation": {
+   "n_tokens": 127723,
+   "token_share": 0.1773,
+   "gain_vs_no_posts": {
+    "value": 0.002513,
+    "ci_lo": 0.001633,
+    "ci_hi": 0.003402
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.053349,
+    "ci_lo": 0.034536,
+    "ci_hi": 0.072648
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.000741,
+    "ci_lo": -7.5e-05,
+    "ci_hi": 0.00159
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.024427,
+    "ci_lo": -0.002727,
+    "ci_hi": 0.050498
+   }
+  }
+ },
+ "class_by_use": {
+  "person_org_names / first": {
+   "n_tokens": 8589,
+   "token_share": 0.0119,
+   "gain_vs_no_posts": {
+    "value": 0.064906,
+    "ci_lo": 0.044471,
+    "ci_hi": 0.085657
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.092654,
+    "ci_lo": 0.067636,
+    "ci_hi": 0.120312
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.043818,
+    "ci_lo": 0.024951,
+    "ci_hi": 0.063797
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.097077,
+    "ci_lo": 0.058456,
+    "ci_hi": 0.142153
+   }
+  },
+  "person_org_names / repeat": {
+   "n_tokens": 10963,
+   "token_share": 0.0152,
+   "gain_vs_no_posts": {
+    "value": 0.00531,
+    "ci_lo": -0.002721,
+    "ci_hi": 0.014236
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.009675,
+    "ci_lo": -0.005465,
+    "ci_hi": 0.025208
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.004611,
+    "ci_lo": -0.003854,
+    "ci_hi": 0.013345
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.013039,
+    "ci_lo": -0.011366,
+    "ci_hi": 0.036813
+   }
+  },
+  "places / first": {
+   "n_tokens": 3343,
+   "token_share": 0.0046,
+   "gain_vs_no_posts": {
+    "value": 0.139775,
+    "ci_lo": 0.098134,
+    "ci_hi": 0.186035
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.077661,
+    "ci_lo": 0.054224,
+    "ci_hi": 0.104029
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.085905,
+    "ci_lo": 0.038624,
+    "ci_hi": 0.133815
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.074075,
+    "ci_lo": 0.035898,
+    "ci_hi": 0.115126
+   }
+  },
+  "places / repeat": {
+   "n_tokens": 5868,
+   "token_share": 0.0081,
+   "gain_vs_no_posts": {
+    "value": 0.012376,
+    "ci_lo": 0.001654,
+    "ci_hi": 0.02369
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.01207,
+    "ci_lo": 0.001681,
+    "ci_hi": 0.02268
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.002483,
+    "ci_lo": -0.010661,
+    "ci_hi": 0.015312
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.003759,
+    "ci_lo": -0.018815,
+    "ci_hi": 0.022635
+   }
+  },
+  "numbers / first": {
+   "n_tokens": 9238,
+   "token_share": 0.0128,
+   "gain_vs_no_posts": {
+    "value": 0.014251,
+    "ci_lo": 0.006982,
+    "ci_hi": 0.022506
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.021881,
+    "ci_lo": 0.011264,
+    "ci_hi": 0.033125
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.010032,
+    "ci_lo": 0.001828,
+    "ci_hi": 0.018652
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.023904,
+    "ci_lo": 0.004696,
+    "ci_hi": 0.044085
+   }
+  },
+  "numbers / repeat": {
+   "n_tokens": 7741,
+   "token_share": 0.0107,
+   "gain_vs_no_posts": {
+    "value": 0.007128,
+    "ci_lo": 0.001541,
+    "ci_hi": 0.01296
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.00917,
+    "ci_lo": 0.001963,
+    "ci_hi": 0.015895
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.005032,
+    "ci_lo": -0.001478,
+    "ci_hi": 0.011479
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.010048,
+    "ci_lo": -0.002831,
+    "ci_hi": 0.022433
+   }
+  },
+  "other_nouns / first": {
+   "n_tokens": 35002,
+   "token_share": 0.0486,
+   "gain_vs_no_posts": {
+    "value": 0.041478,
+    "ci_lo": 0.032799,
+    "ci_hi": 0.05111
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.241296,
+    "ci_lo": 0.20711,
+    "ci_hi": 0.275903
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.029209,
+    "ci_lo": 0.020572,
+    "ci_hi": 0.038396
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.263716,
+    "ci_lo": 0.208926,
+    "ci_hi": 0.328865
+   }
+  },
+  "other_nouns / repeat": {
+   "n_tokens": 48233,
+   "token_share": 0.067,
+   "gain_vs_no_posts": {
+    "value": 0.00576,
+    "ci_lo": 0.002309,
+    "ci_hi": 0.009003
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.046174,
+    "ci_lo": 0.019971,
+    "ci_hi": 0.06834
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.00467,
+    "ci_lo": 0.000226,
+    "ci_hi": 0.008698
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.058098,
+    "ci_lo": 0.003747,
+    "ci_hi": 0.0987
+   }
+  },
+  "other_content / first": {
+   "n_tokens": 38420,
+   "token_share": 0.0533,
+   "gain_vs_no_posts": {
+    "value": 0.020177,
+    "ci_lo": 0.015572,
+    "ci_hi": 0.024737
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.12884,
+    "ci_lo": 0.104097,
+    "ci_hi": 0.153555
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.011424,
+    "ci_lo": 0.006736,
+    "ci_hi": 0.015958
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.113217,
+    "ci_lo": 0.072059,
+    "ci_hi": 0.157325
+   }
+  },
+  "other_content / repeat": {
+   "n_tokens": 61039,
+   "token_share": 0.0847,
+   "gain_vs_no_posts": {
+    "value": 0.004177,
+    "ci_lo": 0.002207,
+    "ci_hi": 0.006145
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.042375,
+    "ci_lo": 0.023599,
+    "ci_hi": 0.060264
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.00406,
+    "ci_lo": 0.001692,
+    "ci_hi": 0.006528
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.063921,
+    "ci_lo": 0.030279,
+    "ci_hi": 0.095791
+   }
+  },
+  "function_words / first": {
+   "n_tokens": 22427,
+   "token_share": 0.0311,
+   "gain_vs_no_posts": {
+    "value": 0.019405,
+    "ci_lo": 0.014351,
+    "ci_hi": 0.025269
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.072332,
+    "ci_lo": 0.055436,
+    "ci_hi": 0.091969
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.009366,
+    "ci_lo": 0.004493,
+    "ci_hi": 0.015053
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.054182,
+    "ci_lo": 0.029664,
+    "ci_hi": 0.083041
+   }
+  },
+  "function_words / repeat": {
+   "n_tokens": 328741,
+   "token_share": 0.4564,
+   "gain_vs_no_posts": {
+    "value": 0.003352,
+    "ci_lo": 0.00253,
+    "ci_hi": 0.00429
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.183151,
+    "ci_lo": 0.149066,
+    "ci_hi": 0.217458
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.002272,
+    "ci_lo": 0.001477,
+    "ci_hi": 0.003136
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.192634,
+    "ci_lo": 0.151388,
+    "ci_hi": 0.233011
+   }
+  },
+  "stage_notes / first": {
+   "n_tokens": 1694,
+   "token_share": 0.0024,
+   "gain_vs_no_posts": {
+    "value": 0.011656,
+    "ci_lo": 0.002506,
+    "ci_hi": 0.021891
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.003282,
+    "ci_lo": 0.000697,
+    "ci_hi": 0.006359
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.006609,
+    "ci_lo": -0.000981,
+    "ci_hi": 0.014674
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.002888,
+    "ci_lo": -0.000417,
+    "ci_hi": 0.006846
+   }
+  },
+  "stage_notes / repeat": {
+   "n_tokens": 11280,
+   "token_share": 0.0157,
+   "gain_vs_no_posts": {
+    "value": 0.003247,
+    "ci_lo": 0.0011,
+    "ci_hi": 0.005501
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.006088,
+    "ci_lo": 0.002075,
+    "ci_hi": 0.010725
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.001724,
+    "ci_lo": 0.000279,
+    "ci_hi": 0.003289
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.005017,
+    "ci_lo": 0.000847,
+    "ci_hi": 0.010195
+   }
+  },
+  "punctuation": {
+   "n_tokens": 127723,
+   "token_share": 0.1773,
+   "gain_vs_no_posts": {
+    "value": 0.002513,
+    "ci_lo": 0.001633,
+    "ci_hi": 0.003402
+   },
+   "share_of_gain_vs_no_posts": {
+    "value": 0.053349,
+    "ci_lo": 0.034536,
+    "ci_hi": 0.072648
+   },
+   "gain_vs_wrong_date": {
+    "value": 0.000741,
+    "ci_lo": -7.5e-05,
+    "ci_hi": 0.00159
+   },
+   "share_of_gain_vs_wrong_date": {
+    "value": 0.024427,
+    "ci_lo": -0.002727,
+    "ci_hi": 0.050498
+   }
+  }
+ }
+}

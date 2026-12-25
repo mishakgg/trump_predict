@@ -2,7 +2,7 @@
 
 Chronological, strictly leak-free language and keyword-mention forecasting for a single high-volume political speaker (**Donald J. Trump**, 2015–2026), combining:
 1. **Multi-source chronological corpora** (GovInfo GPO Daily Compilation of Presidential Documents `2017–2021` & `2025–2026`, TRUMP-CHRONOS rallies, American Presidency Project interviews/debates/news conferences, Twitter 2009–2021, Truth Social 2022–2026, and 2015–2026 daily news headlines) with hard cross-source deduplication and strictly-prior-day (`item_date < speech_date`) leakage audits.
-2. **Long-context Supervised Fine-Tuning (SFT)** on `Qwen3.5-4B`, `Qwen3.5-4B-Base`, and `Qwen3.5-9B-Base` (8K/2K sliding windows, BF16-native 4-bit QLoRA + Liger fused linear cross-entropy + exact token-weighted gradient accumulation + recency weighting).
+2. **Long-context Supervised Fine-Tuning (SFT)** on `Qwen3.5-4B`, `Qwen3.5-4B-Base`, `Qwen3.5-9B-Base`, and `Qwen3.5-27B` (8K/2K sliding windows, BF16-native 4-bit QLoRA, or plain BF16 LoRA for the 27B, + Liger fused linear cross-entropy + exact token-weighted gradient accumulation + recency weighting).
 3. **Reinforcement Learning for Pre-Speech Context Selection (Arm A v1 & Arm A v2)** via Plackett–Luce GRPO over a frozen calibrated SFT forecaster, optimizing next-segment bits-per-byte (BPB) directly without distorting calibration.
 4. **Frontier & Statistical Benchmarking** against `GPT-5.4`, `GPT-5.4-mini`, `Gemini 3.1 Pro`, and classical n-gram/BM25/linear baselines on strictly post-model-release (`Mar–Oct 2026`) prospective speeches.
 
@@ -25,7 +25,8 @@ trump_predict/
 │   ├── 02_evaluate_and_calibrate.ipynb# Evaluation & post-hoc calibration notebook
 │   ├── 03_rl_context_and_brier.ipynb  # RL context selection & Brier calibration notebook
 │   ├── 04_gemini_comparison.ipynb     # Frontier Gemini/GPT comparison notebook
-│   └── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
+│   ├── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
+│   └── 07_media_corpus.ipynb          # Training set v4 from recordings (see docs/media_corpus.md)
 ├── src/slf/                           # Clean Python package (`speaker-language-forecasting`)
 │   ├── config.py                      # Model IDs, chronological cutoffs, paths
 │   ├── data/                          # Downloaders (GovInfo DCPD, APP, News, HF), dedup, corpus builders
@@ -34,8 +35,10 @@ trump_predict/
 │   ├── eval/                          # 8K sliding-window eval, frontier head-to-head, base screening/ensembling, causal TTT
 │   └── rl/                            # Arm A v1 & v2 (5-source pools, 15-feature policy, ListNet+GRPO), dynamic retrieval, Arm C keywords
 │   (also src/slf/bridge/: gated context encoder, gate credits, search agent)
+│   (also src/slf/media/: recordings -> Whisper + diarization -> Trump voice ID -> training set v4)
 ├── tests/                             # Automated CPU unit tests (44 tests — leakage guards, metrics, RL math, post-Stage-4 modules)
 ├── models/                            # SFT-trained LoRA adapter weights (tracked via Git LFS)
+│   ├── sft_qwen35_27b_v3/             # Full 1-epoch Qwen3.5-27B SFT, the best model (best_adapter + config/history)
 │   ├── sft_qwen35_9b_base_v2/         # Full 1-epoch Qwen3.5-9B-Base v2 SFT (best_adapter + config/history)
 │   ├── sft_qwen35_4b_v1/              # Full 1-epoch Qwen3.5-4B v1 SFT (final_adapter + config/history)
 │   └── sft_qwen35_4b_base_v2_pilot/   # 20%-data Qwen3.5-4B-Base v2 pilot (final_adapter + config/history)
@@ -45,6 +48,7 @@ trump_predict/
     ├── frontier_benchmarks/           # Paired GPT-5.4 / GPT-5.4-mini / Gemini 3.1 Pro comparisons
     ├── rl_v1/                         # Arm A v1 diagnostics, baselines, A1–A3 runs, Val & Prosp. confirms
     ├── rl_v2/                         # Arm A v2 5-source diagnostics, baselines, & live Stage 3–4 outputs
+    ├── level_up/                      # Word markets, header gains by word class, quote check, model mixing
     └── figures/                       # Publication-ready diagnostic & RQ3 plots
 ```
 
@@ -62,6 +66,16 @@ trump_predict/
 | `4B-Base` SFT Pilot (`bf16`) | 20% v2 (90 steps) | `0.76852` | `9.11` | `0.72716` | `44.0%` / `72.5%` | — | — | — |
 | `v1 4B` SFT (`Qwen3.5-4B`) | 100% v1 (1 epoch) | `0.74752` | `8.58` | `0.69954` | `45.1%` / `73.5%` | `0.75296` | `8.61` | `0.74438` |
 | **`9B-Base` SFT (`4-bit` QLoRA)** | **100% v2 (1 epoch, 454 steps)** | **`0.72474`** *(107-doc full val: `0.71511`)* | **`8.03`** *(full val: `7.85`)* | **`0.67731`** | **`46.1%` / `74.7%`** | **`0.73055`** | **`8.08`** | **`0.72107`** |
+
+**`Qwen3.5-27B` SFT is the best model.** Scored with a different protocol from the table above (SFT header, all documents), so compare only within this table:
+
+| Model | Val BPB (107 docs) | Val PPL | Val Next-Word Top-1 / Top-5 | Prospective BPB (120 docs) | Prospective PPL | Prospective Next-Word Top-1 / Top-5 | Prospective gain vs. 9B (95% CI) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Qwen3.5-27B` (no SFT) | `0.8935` | `13.13` | `41.8%` / `69.6%` | `0.8926` | `12.82` | `42.0%` / `69.4%` | `-0.2006` `[-0.2133, -0.1880]` |
+| `9B-Base` SFT (`4-bit`, v2 data) | `0.7171` | `7.90` | `46.5%` / `75.0%` | `0.7345` | `8.16` | `46.3%` / `74.4%` | — |
+| **`27B` SFT (`bf16`, v3_clean data)** | **`0.6786`** | **`7.07`** | **`48.4%` / `76.9%`** | **`0.6954`** | **`7.30`** | **`48.2%` / `76.3%`** | **`+0.0374`** `[+0.0359, +0.0388]` |
+
+The two SFT models also differ in training data, the header fix and precision, so the gain is not purely model size. Files: `results/base_and_sft/v3_27b_vs_9b_eval.json` and `v3_27b_vs_9b_compare.json`; notes in [docs/CODE_REVIEW_2026-12-23.md](docs/CODE_REVIEW_2026-12-23.md). The 27B has not been run on the frontier or keyword benchmarks below.
 
 - **Frontier paired next-word test (`n=24` paired with `GPT-5.4`):** `9B-Base` SFT achieved **`58.3%` Top-1 / `79.2%` Top-5**, beating `GPT-5.4` (`54.2%` / `79.2%`).
 - **Keyword-mention forecasting (`n=400`, 50/50 balanced, zero keyword SFT):** `9B-Base` SFT achieved **`0.2294` Stacker Brier**, **`0.0256` ECE** (best calibrated across all tested models), `0.6728` PR-AUC, and `76.2%` P@20%.
@@ -82,6 +96,18 @@ trump_predict/
 **Arm A v2 Stage 1 (5-source enriched pool: GovInfo official written orders/statements + 25,772 daily news headlines + topical mid-speech chunks + engagement-enriched social posts):**
 - True `9B-Base` SFT oracle ceiling jumped **+38%**: **`+0.00562` bpb (`k=4`)** and **`+0.00519` bpb (`k=8`, `[+0.00361, +0.00715]`)**, passing the `0.005` gate across all 3 historical eras + `+0.00670` bpb on `2025–2026_val`.
 - New 4-recent anchored hybrid baseline (`hybrid_recent4_embed_k8`) eliminated the `2023–2025` recency regression (`-0.0116 → +0.00003`), achieving **`0.75064` bpb** (`+0.00082` over `most_recent_k8`) before any v2 RL training. Direct-`9B` GRPO Stages 3–4 are currently running.
+
+### 3. Outside Benchmarks & Uses of the Trained Models (25 Dec 2026)
+
+No model was trained for these. Details and intervals: [docs/PROGRESS_LOG.md](docs/PROGRESS_LOG.md); raw reports: `results/level_up/`; code: PR #20 and PR #23.
+
+| Question | Result |
+|---|---|
+| Do our word forecasts beat betting prices? | **No.** Best blend against the price: `+0.0018` Brier `[-0.0007, +0.0042]` at midnight before the event, `-0.0001` `[-0.0021, +0.0017]` one hour before |
+| Do words rise when people can bet on them? | Yes, `+17.8` points `[13.1, 22.1]`, and choosing timely words does not explain it (`-0.8` `[-2.5, 0.7]` in 2017–2020). Whether the bets cause it is open |
+| Where do recent posts help? | On first mentions: `16%` of the tokens, `64%` of the 27B's gain. The total gain is small (`+0.0020` BPB) |
+| Can it tell his words from others'? | AUC `0.913` `[0.891, 0.931]` on 60 tokens against people at the same events; simple baseline `0.856` |
+| Does combining models help? | `27B` + `9B` + a memory of all earlier speeches: **`+0.0065`** BPB `[0.0057, 0.0073]` over the `27B` alone |
 
 ---
 
@@ -106,4 +132,4 @@ base = AutoModelForCausalLM.from_pretrained(base_id, torch_dtype=torch.bfloat16,
 model = PeftModel.from_pretrained(base, "models/sft_qwen35_9b_base_v2/best_adapter")
 ```
 
-See [models/README.md](models/README.md) for all three adapter cards and [docs/PROGRESS_LOG.md](docs/PROGRESS_LOG.md) for the complete chronological research log, bug fixes, compute accounting, and upcoming post-Stage-4 roadmap (Priorities #1–#5).
+See [models/README.md](models/README.md) for all four adapter cards and [docs/PROGRESS_LOG.md](docs/PROGRESS_LOG.md) for the complete chronological research log, bug fixes, compute accounting, and upcoming post-Stage-4 roadmap (Priorities #1–#5).

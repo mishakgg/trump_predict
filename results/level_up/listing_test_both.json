@@ -1,0 +1,536 @@
+{
+ "platform": "both",
+ "matched": {
+  "market_events": 702,
+  "kept_events": 325,
+  "kept_markets": 8047,
+  "settlement_agreement_kept": 0.9717,
+  "transcripts": 229
+ },
+ "real_listings": {
+  "other_form": {
+   "words": 883,
+   "events": 227,
+   "pre": 0.386,
+   "window": 0.638,
+   "pre_c": 0.083,
+   "window_c": 0.156,
+   "did": [
+    17.8,
+    13.1,
+    22.1
+   ],
+   "did_n": 883,
+   "ddd": [
+    23.6,
+    17.5,
+    29.6
+   ],
+   "ddd_n": 564
+  },
+  "similar_word": {
+   "words": 6824,
+   "events": 229,
+   "pre": 0.267,
+   "window": 0.499,
+   "pre_c": 0.322,
+   "window_c": 0.461,
+   "did": [
+    9.2,
+    7.5,
+    11.0
+   ],
+   "did_n": 6824,
+   "ddd": [
+    9.5,
+    6.9,
+    12.0
+   ],
+   "ddd_n": 4637
+  }
+ },
+ "real_first_listing_only": {
+  "other_form": {
+   "words": 220,
+   "events": 114,
+   "pre": 0.27,
+   "window": 0.618,
+   "pre_c": 0.1,
+   "window_c": 0.195,
+   "did": [
+    25.2,
+    16.1,
+    33.7
+   ],
+   "did_n": 220,
+   "ddd": [
+    31.6,
+    19.6,
+    44.9
+   ],
+   "ddd_n": 134
+  },
+  "similar_word": {
+   "words": 1658,
+   "events": 215,
+   "pre": 0.201,
+   "window": 0.523,
+   "pre_c": 0.322,
+   "window_c": 0.473,
+   "did": [
+    17.1,
+    14.1,
+    20.1
+   ],
+   "did_n": 1658,
+   "ddd": [
+    16.1,
+    10.8,
+    21.4
+   ],
+   "ddd_n": 997
+  }
+ },
+ "rule": {
+  "auc_held_out_events": 0.901
+ },
+ "rule_words_not_listed_same_events": {
+  "other_form": {
+   "words": 2002,
+   "events": 229,
+   "pre": 0.264,
+   "window": 0.337,
+   "pre_c": 0.142,
+   "window_c": 0.203,
+   "did": [
+    1.1,
+    -1.3,
+    3.5
+   ],
+   "did_n": 2002,
+   "ddd": [
+    3.9,
+    -0.0,
+    7.6
+   ],
+   "ddd_n": 1268
+  },
+  "similar_word": {
+   "words": 6989,
+   "events": 229,
+   "pre": 0.291,
+   "window": 0.37,
+   "pre_c": 0.344,
+   "window_c": 0.435,
+   "did": [
+    -1.2,
+    -2.5,
+    0.2
+   ],
+   "did_n": 6989,
+   "ddd": [
+    1.6,
+    -0.5,
+    3.8
+   ],
+   "ddd_n": 4474
+  }
+ },
+ "years_without_markets": {
+  "other_form": {
+   "words": 3467,
+   "events": 300,
+   "pre": 0.192,
+   "window": 0.219,
+   "pre_c": 0.11,
+   "window_c": 0.146,
+   "did": [
+    -0.8,
+    -2.5,
+    0.7
+   ],
+   "did_n": 3467,
+   "ddd": [
+    2.4,
+    0.0,
+    4.5
+   ],
+   "ddd_n": 2688
+  },
+  "similar_word": {
+   "words": 9881,
+   "events": 300,
+   "pre": 0.21,
+   "window": 0.252,
+   "pre_c": 0.265,
+   "window_c": 0.324,
+   "did": [
+    -1.7,
+    -2.9,
+    -0.5
+   ],
+   "did_n": 9881,
+   "ddd": [
+    0.1,
+    -1.4,
+    1.6
+   ],
+   "ddd_n": 7711
+  }
+ },
+ "example_words_2017_2020": [
+  "purchase",
+  "stay",
+  "defeat",
+  "job (12+)",
+  "resident",
+  "quadruple",
+  "plenty",
+  "turn",
+  "france",
+  "showed",
+  "havoc",
+  "trump (7+)",
+  "focus",
+  "additional",
+  "family (5+)",
+  "china / russia 5",
+  "ryan",
+  "introduce",
+  "job (15+)",
+  "cuban",
+  "act",
+  "beautiful (4+)",
+  "presence",
+  "best",
+  "century"
+ ],
+ "years_without_markets_all_draws_other_form_did": [
+  [
+   -0.8,
+   -2.5,
+   0.7
+  ],
+  [
+   -0.3,
+   -1.9,
+   1.4
+  ],
+  [
+   0.6,
+   -1.0,
+   2.2
+  ],
+  [
+   0.6,
+   -1.0,
+   2.5
+  ],
+  [
+   1.9,
+   0.1,
+   3.6
+  ]
+ ],
+ "listed_vs_same_forecast": {
+  "words": 6722,
+  "events": 229,
+  "said_listed": 0.506,
+  "said_unlisted_same_forecast": 0.382,
+  "forecast": 0.361,
+  "excess_points": [
+   12.5,
+   11.0,
+   14.0
+  ]
+ },
+ "mechanism": {
+  "mentions": {
+   "excess_points_by_mentions": {
+    "0": [
+     -10.9,
+     -12.3,
+     -9.5
+    ],
+    "1": [
+     0.4,
+     -0.6,
+     1.5
+    ],
+    "2": [
+     2.6,
+     1.8,
+     3.4
+    ],
+    "3-4": [
+     3.1,
+     2.3,
+     3.9
+    ],
+    "5+": [
+     4.7,
+     3.8,
+     5.6
+    ]
+   },
+   "said_exactly_once_if_said": {
+    "listed": [
+     31.1,
+     29.0,
+     33.2
+    ],
+    "unlisted": [
+     38.7,
+     37.3,
+     40.0
+    ]
+   }
+  },
+  "thresholds": {
+   "contracts": 781,
+   "near_real_threshold": 207,
+   "near_shifted": 691,
+   "just_made_it": 44.4,
+   "just_made_it_shifted": 46.0,
+   "difference_points": [
+    -1.6,
+    -10.5,
+    7.6
+   ]
+  },
+  "who_first": {
+   "all speeches": {
+    "words": 5938,
+    "he said it first": [
+     9.8,
+     8.5,
+     11.3
+    ],
+    "somebody else said it first": [
+     1.0,
+     0.6,
+     1.5
+    ]
+   },
+   "others spoke at least 100 words": {
+    "words": 3805,
+    "he said it first": [
+     9.4,
+     7.6,
+     11.2
+    ],
+    "somebody else said it first": [
+     1.6,
+     1.0,
+     2.3
+    ]
+   },
+   "others hardly spoke": {
+    "words": 2133,
+    "he said it first": [
+     10.5,
+     8.1,
+     12.9
+    ],
+    "somebody else said it first": [
+     -0.0,
+     -0.1,
+     0.0
+    ]
+   }
+  },
+  "other_speeches_same_day": {
+   "words": 4374,
+   "excess_in_covered_speech": [
+    13.9,
+    12.0,
+    15.8
+   ],
+   "excess_in_uncovered_speeches_same_day": [
+    1.0,
+    -0.4,
+    2.2
+   ],
+   "difference": [
+    12.9,
+    10.8,
+    15.1
+   ]
+  },
+  "by_period": {
+   "2024H2": {
+    "words": 652,
+    "excess": [
+     -0.4,
+     -3.9,
+     3.3
+    ]
+   },
+   "2025H1": {
+    "words": 484,
+    "excess": [
+     15.5,
+     10.3,
+     20.8
+    ]
+   },
+   "2025H2": {
+    "words": 1087,
+    "excess": [
+     17.2,
+     13.7,
+     20.5
+    ]
+   },
+   "2026H1": {
+    "words": 2258,
+    "excess": [
+     14.8,
+     12.3,
+     17.4
+    ]
+   },
+   "2026H2": {
+    "words": 2241,
+    "excess": [
+     10.9,
+     8.2,
+     13.6
+    ]
+   }
+  },
+  "by_platform": {
+   "kalshi": {
+    "words": 4154,
+    "excess": [
+     13.0,
+     11.2,
+     14.9
+    ]
+   },
+   "polymarket": {
+    "words": 2568,
+    "excess": [
+     11.5,
+     9.0,
+     13.9
+    ]
+   }
+  },
+  "by_volume": {
+   "1 least money": {
+    "words": 1681,
+    "excess": [
+     13.8,
+     11.3,
+     16.4
+    ]
+   },
+   "2": {
+    "words": 1680,
+    "excess": [
+     16.6,
+     13.7,
+     19.3
+    ]
+   },
+   "3": {
+    "words": 1680,
+    "excess": [
+     13.0,
+     10.4,
+     15.6
+    ]
+   },
+   "4 most money": {
+    "words": 1681,
+    "excess": [
+     6.5,
+     3.6,
+     9.4
+    ]
+   },
+   "quartile_limits": [
+    4260,
+    12678,
+    29347
+   ]
+  },
+  "by_event_type": {
+   "PRESS_CONF": {
+    "words": 342,
+    "excess": [
+     24.6,
+     17.6,
+     32.4
+    ]
+   },
+   "RALLY": {
+    "words": 1885,
+    "excess": [
+     6.5,
+     3.8,
+     9.2
+    ]
+   },
+   "REMARKS": {
+    "words": 3979,
+    "excess": [
+     13.4,
+     11.4,
+     15.3
+    ]
+   },
+   "SPEECH": {
+    "words": 479,
+    "excess": [
+     18.9,
+     16.9,
+     21.4
+    ]
+   }
+  },
+  "by_forecast": {
+   "0-0.2": {
+    "words": 2063,
+    "excess": [
+     19.4,
+     17.2,
+     21.8
+    ]
+   },
+   "0.2-0.4": {
+    "words": 2099,
+    "excess": [
+     13.8,
+     11.5,
+     16.2
+    ]
+   },
+   "0.4-0.6": {
+    "words": 1329,
+    "excess": [
+     9.1,
+     6.1,
+     12.2
+    ]
+   },
+   "0.6-0.8": {
+    "words": 759,
+    "excess": [
+     3.3,
+     0.1,
+     6.7
+    ]
+   },
+   "0.8-1": {
+    "words": 472,
+    "excess": [
+     0.4,
+     -4.2,
+     4.8
+    ]
+   }
+  }
+ }
+}
