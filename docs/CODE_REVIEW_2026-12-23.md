@@ -161,7 +161,7 @@ The 40-doc protocol does not truncate headers and is unaffected.
 | O22 | News conferences without an opening speaker label start as `TRUMP`. | `data/build_v2_corpus.py` | Ran (few docs) | Default to `OTHER`, as for interviews |
 | O23 | On resume, history and elapsed time restart and RNG state is not restored. The reported runs were not resumed. | `training/sft_lora.py` | Read | Restore all three |
 
-## Next-word benchmark against GPT-5.4 (2026-12-25)
+## Next-word benchmark against GPT models (2026-12-25)
 
 1,000 fixed questions from 298 speeches, 2026-03-03 to 2026-10-25. Every model sees the same context: the
 event header, the 5 newest posts and the last 1,500 characters. Whole-word scoring, 95% CI by speech.
@@ -169,13 +169,21 @@ event header, the 5 newest posts and the last 1,500 characters. Whole-word scori
 | Model | Questions | Top-1 | Top-5 | 9B SFT minus model, top-1, same questions |
 |---|---|---|---|---|
 | 9B SFT | 1,000 | 46.8% | 73.2% | reference |
+| GPT-6.2 Sol, low reasoning | 952 | 46.8% | 72.0% | -0.3 points [-3.0, +2.8] |
 | GPT-5.4 | 280 | 38.2% | 60.4% | +7.5 points [+2.1, +12.9] |
 | GPT-5.4-mini | 1,000 | 30.2% | 53.3% | +16.6 points [+13.6, +19.5] |
 | n-gram | 1,000 | 22.6% | 41.2% | +24.2 points [+21.1, +27.5] |
 
 GPT-5.4 stopped at its 250,000-token cap (247,890 used); mini used 886,839. This replaces the old
-24-question comparison. Limits: GPT-5.4 is not the newest model and ran without reasoning, the untuned 9B was
-not asked these questions, and the 27B still needs an A100 or G4. Files: `outputs/eval/frontier_v2` on Drive.
+24-question comparison.
+
+**The 9B ties GPT-6.2 Sol; it does not beat it.** Sol's knowledge cutoff is 1 June 2026, inside the test period,
+but it is also level on speeches from that date on: -0.4 points [-4.1, +3.1] on 667 questions. Sol stopped at its
+dollar cap ($1.86 of $1.90) and used about 22 output tokens per question. So say "clearly better than GPT-5.4,
+level with GPT-6.2 Sol", not "beats frontier models".
+
+Limits: GPT-5.4 ran without reasoning, Sol was not tried at higher effort, the untuned 9B was not asked these
+questions, and the 27B still needs an A100 or G4. Files: `outputs/eval/frontier_v2` on Drive.
 
 ## Claims to soften in the README and progress log
 
