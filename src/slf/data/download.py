@@ -169,7 +169,7 @@ class _DCPDHTMLParser(HTMLParser):
         super().close()
 
 
-def parse_dcpd_html(pkg_id: str, html_bytes: bytes, url: str) -> Optional[Dict[str, Any]]:
+def parse_dcpd_html(pkg_id: str, html_bytes: bytes, url: str, president: str = "Donald J. Trump") -> Optional[Dict[str, Any]]:
     """Extract structured metadata and speech paragraphs from a GPO DCPD HTML document."""
     html_text = html_bytes.decode("utf-8", errors="replace")
     parser = _DCPDHTMLParser()
@@ -179,7 +179,7 @@ def parse_dcpd_html(pkg_id: str, html_bytes: bytes, url: str) -> Optional[Dict[s
     if len(paras) < 4:
         return None
 
-    # Find administration header & verify Donald J. Trump
+    # Find administration header & verify the president
     admin_idx = -1
     admin_line = ""
     for i, p in enumerate(paras[:6]):
@@ -187,7 +187,7 @@ def parse_dcpd_html(pkg_id: str, html_bytes: bytes, url: str) -> Optional[Dict[s
             admin_idx = i
             admin_line = p["text"]
             break
-    if admin_idx == -1 or "Donald J. Trump" not in admin_line:
+    if admin_idx == -1 or president not in admin_line:
         return None
 
     # Title and Date follow Administration header
@@ -373,13 +373,13 @@ def download_stiles_truth_csv(dest_path: Path, force: bool = False) -> Dict[str,
     }
 
 
-def _fetch_dcpd_pkg(pkg_id: str, session: requests.Session) -> Optional[Dict[str, Any]]:
+def _fetch_dcpd_pkg(pkg_id: str, session: requests.Session, president: str = "Donald J. Trump") -> Optional[Dict[str, Any]]:
     url = f"https://www.govinfo.gov/content/pkg/{pkg_id}/html/{pkg_id}.htm"
     for attempt in range(3):
         try:
             r = session.get(url, timeout=20)
             if r.status_code == 200:
-                return parse_dcpd_html(pkg_id, r.content, url)
+                return parse_dcpd_html(pkg_id, r.content, url, president)
             if r.status_code == 404:
                 return None
             if r.status_code in (429, 500, 502, 503, 504):

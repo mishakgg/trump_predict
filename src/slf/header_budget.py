@@ -14,6 +14,11 @@ _POSTS_BLOCK_RE = re.compile(r"\[RECENT_POSTS\]\n(.*)\n\[/RECENT_POSTS\]", flags
 _ITEM_START_RE = re.compile(r"\n(?=<[A-Z_]+> \[)")
 
 
+def drop_title(header: str) -> str:
+    """Remove the TITLE line: archive titles can be written after the event."""
+    return re.sub(r"^TITLE:.*\n?", "", header, count=1, flags=re.MULTILINE)
+
+
 def resolve_header_cap(max_seq_len: int, max_header_tokens: Optional[int] = None) -> int:
     """Header token cap used for training windows of `max_seq_len`."""
     cap = max_header_tokens if max_header_tokens is not None else max(64, max_seq_len // 3)

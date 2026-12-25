@@ -79,6 +79,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--max-speeches", type=int, default=60)
     p.add_argument("--min-words", type=int, default=300)
+    p.add_argument("--genres", nargs="+", default=["RALLY", "REMARKS", "SPEECH"], help="simulations are monologues, so no press conferences or interviews")
     a = p.parse_args()
     if a.command == "explain":
         r = explain(pd.read_parquet(a.pairs), read_sims(a.sims))
@@ -90,7 +91,7 @@ def main() -> None:
         with (a.processed / FILES[-1]).open(encoding="utf-8") as f:
             unseen = {json.loads(line)["doc_id"] for line in f}
         n = d.drop_duplicates(["event", "key"]).groupby("event").size()
-        n = n[[ev["doc_id"][e] in unseen and ev["n_words"][e] >= a.min_words for e in n.index]].sort_values(ascending=False)
+        n = n[[ev["doc_id"][e] in unseen and ev["n_words"][e] >= a.min_words and ev["genre"][e] in a.genres for e in n.index]].sort_values(ascending=False)
         pick = sorted(n.index[: a.max_speeches])
         a.out.write_text("\n".join(ev["doc_id"][e] for e in pick) + "\n")
         titles = {ev["doc_id"][e]: t for e, t in public_titles(d).items()}
