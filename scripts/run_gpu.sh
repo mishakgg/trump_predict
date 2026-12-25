@@ -35,7 +35,8 @@ others)
 losses9)
   head -n "$N_OTHERS" "$E/biden.jsonl" > $W/biden_eval.jsonl; tail -n +$((N_OTHERS + 1)) "$E/biden.jsonl" > "$E/biden_style_train.jsonl"
   score 9b_test "$TEST" "$N_TEST" "${M9[@]}" --adapter "$A9"
-  score 9b_val "$VAL" "$N_VAL" "${M9[@]}" --adapter "$A9"
+  # Only to fit the mixing weights. This period is too short for a wrong-date header, and mixing does not need one.
+  score 9b_fit "$VAL" "$N_VAL" "${M9[@]}" --adapter "$A9" --conditions correct
   score base9_test "$TEST" "$N_TEST" "${M9[@]}" --conditions no_posts
   for o in biden same_events; do
     f=$E/$o.jsonl; [ $o = biden ] && f=$W/biden_eval.jsonl
@@ -44,11 +45,11 @@ losses9)
   done ;;
 losses27)
   score 27b_test "$TEST" "$N_TEST" "${M27[@]}" --adapter "$A27"
-  score 27b_val "$VAL" "$N_VAL" "${M27[@]}" --adapter "$A27" ;;
+  score 27b_fit "$VAL" "$N_VAL" "${M27[@]}" --adapter "$A27" --conditions correct ;;
 reports)
   python -c "import spacy; spacy.load('en_core_web_sm')" 2>/dev/null || { pip install -q spacy && python -m spacy download -q en_core_web_sm; }
   for m in 9b 27b; do [ -d "$E/${m}_test" ] && stage "header gain by word class, $m" python -m slf.eval.token_losses analyze --dir "$E/${m}_test" --out "$E/word_classes_$m.json"; done
-  stage "mixing" python -m slf.eval.token_mix --models 27b="$E/27b_test,$E/27b_val" 9b="$E/9b_test,$E/9b_val" --val "$VAL" --memory "$TRAIN" "$VAL" "$TEST" --out "$E/mixing.json"
+  stage "mixing" python -m slf.eval.token_mix --models 27b="$E/27b_test,$E/27b_fit" 9b="$E/9b_test,$E/9b_fit" --val "$VAL" --memory "$TRAIN" "$VAL" "$TEST" --out "$E/mixing.json"
   stage "quote check" python -m slf.eval.quote_check --trump "$E/base9_test" "$E/9b_test" --others biden="$E/base9_biden,$E/9b_biden" same_events="$E/base9_same_events,$E/9b_same_events" \
     --style-trump "$VAL" --style-others "$E/biden_style_train.jsonl" --out "$E/quote_check.json" ;;
 sims)
