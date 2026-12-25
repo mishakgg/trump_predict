@@ -47,7 +47,7 @@ def price_at(prices: pd.DataFrame, start: pd.Series, hours: float, max_spread: f
     return p.sort_values("ts").groupby("market_uid")["p"].last()
 
 
-def walk_forward(d: pd.DataFrame, cols: Sequence[str], min_events: int = 40) -> np.ndarray:
+def walk_forward(d: pd.DataFrame, cols: Sequence[str], min_events: int = 25) -> np.ndarray:
     """Logistic regression on the columns' log-odds, refitted each month on earlier months only."""
     from sklearn.linear_model import LogisticRegression
 
@@ -62,7 +62,7 @@ def walk_forward(d: pd.DataFrame, cols: Sequence[str], min_events: int = 40) -> 
 def score(d: pd.DataFrame, arms: Sequence[str], ref: str) -> Dict[str, Any]:
     d = d.dropna(subset=list(arms))
     y, ev = d["outcome"].to_numpy(float), d["event"].to_numpy()
-    out: Dict[str, Any] = {"markets": len(d), "events": int(d["event"].nunique()), "said": round(float(y.mean()), 3)}
+    out: Dict[str, Any] = {"markets": len(d), "events": int(d["event"].nunique()), "said": round(float(y.mean()), 3) if len(d) else None}
     if len(d) < 100:
         return out
     loss = {a: (d[a].to_numpy(float) - y) ** 2 for a in arms}
@@ -93,12 +93,11 @@ def settled_rate(markets: pd.DataFrame, keys: Sequence[str], when: np.ndarray, h
 
 def history_forecast(ev: pd.DataFrame, h: History, d: pd.DataFrame, seed: int = 0) -> np.ndarray:
     """Boosted trees on what was known before each speech, refitted each month on earlier speeches (listed words or not)."""
-    rng, out = np.random.default_rng(seed), np.full(len(d), np.nan)
+    out = np.full(len(d), np.nan)
     months = ev["day"].str[:7].to_numpy()
     feats = np.vstack([h.features(h.terms[k], np.array([e]))[0] for e, k in d[["event", "term"]].to_numpy(int)])
     usable = np.flatnonzero((ev["day"] >= "2017-01-20") & (ev["n_words"] >= 300))
-    table = candidate_table(h, usable, min_prior=5)
-    table = table[rng.random(len(table)) < min(1.0, 3_000_000 / len(table))]
+    table = candidate_table(h, usable, min_prior=5, keep=0.06, seed=seed)
     tm = months[table["event"].to_numpy(int)]
     for m in sorted(d["month"].unique()):
         tr, te = tm < m, (d["month"] == m).to_numpy()
@@ -137,11 +136,16 @@ def main() -> None:
     exact = ev["exact"].to_numpy()[d["event"]]
     seconds = ((ev["ts"] - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1)).to_numpy()
     start = pd.Series(seconds[d["event"]], index=d["market_uid"])
+    midnight = ((pd.to_datetime(ev["day"]).dt.tz_localize("America/New_York").dt.tz_convert("UTC") - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1)).to_numpy()
     prices = pd.read_parquet(a.prices)
     res: Dict[str, Any] = {}
-    for hz in HORIZONS:
-        q = d.assign(price=d["market_uid"].map(price_at(prices, start[exact], hz)))[exact].dropna(subset=["price"])
-        q["settled"] = settled_rate(every, q["key"].tolist(), start[q["market_uid"]].to_numpy(float) - (hz + 6) * 3600)
+    for hz in ("night", *HORIZONS):
+        if hz == "night":  # known for every event, exact start time or not
+            when, use = pd.Series(midnight[d["event"]], index=d["market_uid"]), np.ones(len(d), bool)
+        else:
+            when, use = start - hz * 3600, exact
+        q = d.assign(price=d["market_uid"].map(price_at(prices, when[use], 0)))[use].dropna(subset=["price"])
+        q["settled"] = settled_rate(every, q["key"].tolist(), when[q["market_uid"]].to_numpy(float) - 6 * 3600)
         q["price_fixed"] = walk_forward(q, ["price"])
         arms = ["price", "price_fixed"]
         for n in names:
@@ -154,14 +158,17 @@ def main() -> None:
         q["blend_all"] = np.nan
         q.loc[full, "blend_all"] = walk_forward(q[full], ["price", *names])
         arms.append("blend_all")
-        res[f"{hz}h"] = score(q, arms, "price_fixed")
-        print(f"\n{hz} h before: {res[f'{hz}h'].get('markets')} markets, {res[f'{hz}h'].get('events')} events, said {res[f'{hz}h'].get('said')}")
+        name = "night" if hz == "night" else f"{hz}h"
+        res[name] = score(q, arms, "price_fixed")
+        for platform, part in q.groupby("platform"):
+            res[name][platform] = score(part, arms, "price_fixed")
+        print(f"\n{'midnight before' if hz == 'night' else f'{hz} h before'}: {len(q)} markets, {q['event'].nunique()} events with a price; scored {res[name]['markets']} in {res[name]['events']}, said {res[name]['said']}")
         for arm in arms:
-            r = res[f"{hz}h"].get(arm)
+            r = res[name].get(arm)
             if r:
                 g = r.get("gain_vs_price_fixed")
                 print(f"  {arm:<18} brier {r['brier']:.4f}  mean {r['mean_forecast']:.3f}" + (f"  gain vs price_fixed {g[0]:+.4f} [{g[1]:+.4f}, {g[2]:+.4f}]" if g else ""))
-        q.drop(columns=["event_title"]).to_parquet(a.out / f"benchmark_rows_{hz}h.parquet", index=False)
+        q.drop(columns=["event_title"]).to_parquet(a.out / f"benchmark_rows_{name}.parquet", index=False)
     (a.out / "market_benchmark.json").write_text(json.dumps(res, indent=1))
 
 

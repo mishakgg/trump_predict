@@ -203,12 +203,15 @@ def kalshi_rows(events: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
     return rows
 
 
-def _cents(d: Optional[Mapping[str, Any]], key: str = "close") -> Optional[float]:
-    """Kalshi gives cents (`close`) or, in newer answers, dollars as text (`close_dollars`)."""
+def _dollars(d: Optional[Mapping[str, Any]], key: str = "close") -> Optional[float]:
+    """Kalshi quotes `close_dollars` (text), or `close`: whole cents from the live address, dollars as text from the historical one."""
     d = d or {}
     if d.get(f"{key}_dollars") is not None:
         return float(d[f"{key}_dollars"])
-    return float(d[key]) / 100 if d.get(key) is not None else None
+    v = d.get(key)
+    if v is None:
+        return None
+    return float(v) if isinstance(v, str) or (isinstance(v, float) and not v.is_integer()) else v / 100
 
 
 def kalshi_prices(series: str, ticker: str, start: int, end: int) -> List[Dict[str, Any]]:
@@ -219,7 +222,7 @@ def kalshi_prices(series: str, ticker: str, start: int, end: int) -> List[Dict[s
         r = (get_json(f"{KALSHI}/series/{series}/markets/{ticker}/candlesticks", q)
              or get_json(f"{KALSHI}/historical/markets/{ticker}/candlesticks", q) or {})
         for c in r.get("candlesticks") or []:
-            out.append({"ts": int(c["end_period_ts"]), "price": _cents(c.get("price")), "bid": _cents(c.get("yes_bid")), "ask": _cents(c.get("yes_ask"))})
+            out.append({"ts": int(c["end_period_ts"]), "price": _dollars(c.get("price")), "bid": _dollars(c.get("yes_bid")), "ask": _dollars(c.get("yes_ask"))})
     return out
 
 

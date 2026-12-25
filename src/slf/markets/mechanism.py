@@ -8,17 +8,25 @@ says a word because money rides on it. They predict different things:
   who first     a word can only be triggered if he brings it up. If a reporter says it first, he is answering
   other speeches of the day     a topic of the day also shows up in speeches without that contract
   when, where, how much money   steering needs money and attention, so it should be weaker when markets were small
+
+    python -m slf.markets.mechanism --pairs same_forecast_pairs_both.parquet --matched matched_markets_both.parquet --processed DIR --out FILE
+
+runs the follow-up checks that need no forecast: the same word in covered and uncovered speeches of the same type and length,
+the money on a word within one speech, and the 2024 campaign against the presidency for rallies alone.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
 from slf.markets.listing import cluster_mean
-from slf.markets.words import Counts, History
+from slf.markets.words import Counts, History, load_events, make_term
 
 BINS = {"0": (0, 0), "1": (1, 1), "2": (2, 2), "3-4": (3, 4), "5+": (5, 10**6)}
 
@@ -125,3 +133,72 @@ def mechanism(h: History, ev: pd.DataFrame, d: pd.DataFrame, good: pd.DataFrame,
     out["by_event_type"] = part(ev["genre"].to_numpy(str)[x["event"].to_numpy(int)])
     out["by_forecast"] = part(np.array(["0-0.2", "0.2-0.4", "0.4-0.6", "0.6-0.8", "0.8-1"])[np.minimum(4, (x["forecast"] * 5).astype(int))])
     return out
+
+
+# ---------------------------------------------------------------- follow-up checks
+
+
+def same_word_elsewhere(ev: pd.DataFrame, cnt: Mapping[str, np.ndarray], listed: pd.DataFrame, covered: set, days: int = 90, ratio: float = 1.5) -> Dict[str, Any]:
+    """How often a listed word comes up, if it comes up: in the covered speech and in uncovered speeches of the same type,
+    similar length and within `days`. The word is its own control, so it does not matter that listed words are mostly names."""
+    day, n, genre = pd.to_datetime(ev["day"]).to_numpy(), ev["n_words"].to_numpy(float), ev["genre"].to_numpy(str)
+    rows = []
+    for e, k in zip(listed["event"], listed["key"]):
+        c = cnt[k]
+        if c[e] == 0:
+            continue
+        ok = (np.abs(day - day[e]) <= np.timedelta64(days, "D")) & (genre == genre[e]) & (n > n[e] / ratio) & (n < n[e] * ratio) & (c > 0)
+        o = [x for x in np.flatnonzero(ok) if x != e and (x, k) not in covered]
+        if o:
+            rows.append((e, c[e] == 1, np.mean(c[o] == 1), c[e], c[o].mean()))
+    r = pd.DataFrame(rows, columns=["event", "once", "once_else", "count", "count_else"])
+    out = {"words": len(r), "exactly_once_covered": points(r["once"], r["event"]), "exactly_once_elsewhere": points(r["once_else"], r["event"]),
+           "difference_points": points(r["once"].astype(float) - r["once_else"], r["event"])}
+    out["log_ratio_of_mentions"] = [round(v, 3) for v in cluster_mean(np.log(r["count"] / r["count_else"]).to_numpy(), r["event"].to_numpy())]
+    return out
+
+
+def money_within_speech(d: pd.DataFrame, n_boot: int = 2000) -> Dict[str, Any]:
+    """Change of the excess, in points, when ten times more money rides on a word: between words of one speech with similar forecasts."""
+    x = pd.get_dummies(np.minimum(9, (d["forecast"] * 10).astype(int)), prefix="f", dtype=float)
+    x.insert(0, "money", np.log10(np.maximum(1.0, d["volume"].to_numpy(float))))
+    y = d["listed"] - d["unlisted"]
+    x, y = (v - v.groupby(d["event"]).transform("mean") for v in (x, y))
+    ids, inv = np.unique(d["event"], return_inverse=True)
+    a, b = x.to_numpy(), y.to_numpy()
+    xx = np.stack([a[inv == i].T @ a[inv == i] for i in range(len(ids))])
+    xy = np.stack([a[inv == i].T @ b[inv == i] for i in range(len(ids))])
+    solve = lambda w: np.linalg.pinv(np.tensordot(w, xx, 1)) @ (w @ xy)
+    pick = np.random.default_rng(0).multinomial(len(ids), np.full(len(ids), 1 / len(ids)), size=n_boot)
+    boot = [solve(w.astype(float))[0] for w in pick]
+    return {"words": len(d), "points_per_tenfold_money": [round(100 * v, 1) for v in (solve(np.ones(len(ids)))[0], *np.quantile(boot, [0.025, 0.975]))]}
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for a in ("--pairs", "--matched", "--processed", "--out"):
+        p.add_argument(a, type=Path, required=True)
+    a = p.parse_args()
+    ev = load_events([a.processed / f for f in ("sft_train_v2.jsonl", "sft_val_v2.jsonl", "eval_prospective_v2.jsonl")])
+    d, good = pd.read_parquet(a.pairs), pd.read_parquet(a.matched)
+    d = d.join(good.groupby(["event", "key"])["volume"].sum(), on=["event", "key"])
+    terms = {k: make_term(k) for k in d["key"].unique()}
+    c = Counts(ev["trump"], [f for t in terms.values() for f in t.forms])
+    cnt = {k: c.of(t.forms) for k, t in terms.items()}
+    plain = d[[terms[k].min_count == 1 for k in d["key"]]]
+    # a word is covered in a speech if any contract there pays on it, whatever the threshold
+    base = lambda k: " / ".join(sorted(make_term(k).aliases))
+    covered = {(int(e), base(k)) for e, k in zip(good["event"], good["key"])}
+    out: Dict[str, Any] = {"same_word_elsewhere": same_word_elsewhere(ev, cnt, plain, covered), "money_within_speech": money_within_speech(d)}
+    genre, day = ev["genre"].to_numpy(str)[d["event"]], ev["day"].to_numpy(str)[d["event"]]
+    diff = (d["listed"] - d["unlisted"]).to_numpy()
+    for name, sel in (("campaign, until 2025-01-19", day < "2025-01-20"), ("presidency", day >= "2025-01-20")):
+        s = sel & (genre == "RALLY")
+        out[f"rallies, {name}"] = {"speeches": int(d["event"][s].nunique()), "words": int(s.sum()), "excess": points(diff[s], d["event"][s])} if s.sum() >= 50 else {"words": int(s.sum())}
+    a.out.write_text(json.dumps(out, indent=1))
+    for k, v in out.items():
+        print(f"{k}: {json.dumps(v)}")
+
+
+if __name__ == "__main__":
+    main()

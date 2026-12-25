@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh status|fresh|listing|bench|all [options for the listing test]
+# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh status|fresh|listing|why|bench|all [options for the listing test]
 # Reads data/processed and data/raw; writes only to data/markets.
 set -uo pipefail
 STEP=${1:-all}; shift || true
@@ -20,6 +20,9 @@ if [[ $STEP == fresh || $STEP == all ]]; then
 fi
 if [[ $STEP == listing || $STEP == all ]]; then
   python -m slf.markets.run_listing --processed "$IN" --news "$NEWS" --posts "$POSTS" --markets "$OUT/markets.parquet" --out "$OUT" "$@" 2>&1 | tee "$OUT/listing.log"
+fi
+if [[ $STEP == why || $STEP == all ]]; then
+  python -m slf.markets.mechanism --pairs "$OUT/same_forecast_pairs_both.parquet" --matched "$OUT/matched_markets_both.parquet" --processed "$IN" --out "$OUT/mechanism_followup.json" 2>&1 | tee "$OUT/why.log"
 fi
 if [[ $STEP == bench || $STEP == all ]]; then
   python -m slf.markets.benchmark --matched "$OUT/matched_markets_both.parquet" --prices "$OUT/prices.parquet" --markets "$OUT/markets.parquet" --processed "$IN" --news "$NEWS" --posts "$POSTS" --out "$OUT" $([[ -f $OUT/sims.parquet ]] && echo --extra "$OUT/sims.parquet") 2>&1 | tee "$OUT/bench.log"
