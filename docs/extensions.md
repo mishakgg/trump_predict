@@ -62,3 +62,28 @@ The baseline is a letter-pattern classifier trained on earlier Trump and Biden s
 - The untuned model matters: the tuned model's probability alone reaches only 0.62 to 0.82.
 - This says how well a passage *sounds* like him. It is not proof that he said it, and it has not been tested against
   people or models who imitate him on purpose.
+
+## Mixing models and a phrase memory: better, with no new training
+
+A mixture needs only the probability each model gave to the token that was said. The phrase memory counts which token
+followed the same last 1-16 tokens in his earlier speeches. "Frozen" memory holds the training speeches; "live" memory
+also holds every speech from before the test speech's day. Weights were fitted on 60 validation speeches and tested on the
+150 test speeches.
+
+| | bits per byte | gain over the 27B alone |
+|---|---|---|
+| 27B | 0.6961 | |
+| 9B | 0.7290 | -0.0329 [-0.0336, -0.0321] |
+| 27B + frozen memory | 0.6957 | +0.0004 [0.0003, 0.0005] |
+| 27B + live memory | 0.6934 | +0.0027 [0.0019, 0.0036] |
+| 27B + 9B | 0.6917 | +0.0044 [0.0042, 0.0045] |
+| 27B + 9B + live memory | **0.6896** | **+0.0065 [0.0057, 0.0073]** |
+
+- Adding the much weaker 9B (weight 0.22) helps twice as much as recent posts do (0.0020).
+- Counting phrases from the training speeches adds almost nothing: the 27B already knows them. What helps is speeches given
+  since training.
+- Not a leak: no test speech shares more than 3% of its 12-word phrases with any single earlier speech. The closest pairs
+  are campaign rallies a few days apart.
+- Live memory assumes that yesterday's transcript is available today. Official transcripts take about two months, so real
+  use needs a faster source.
+- The gain is 0.9% of the loss. It has not been tested on word forecasts.
