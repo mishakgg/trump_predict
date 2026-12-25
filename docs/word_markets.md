@@ -38,14 +38,14 @@ replicate. The rule (AUC 0.90 on held-out speeches, using only what was known be
 jump in years without markets, with either control. The draw of 2017-2020 words matters little: five draws give -0.8 to
 +1.9 with the other form. Our first guess, that choosing timely words explains the effect by itself, is not supported.
 
-Within one speech, listed words are said 12.5 points [11.0, 14.1] more often than unlisted words with the same forecast
-(50.6% against 38.2%; 6,721 words, 229 speeches). In the day's other speeches the same words show +1.0 [-0.5, 2.4].
+Within one speech, listed words are said 12.5 points [11.0, 14.0] more often than unlisted words with the same forecast
+(50.6% against 38.2%; 6,722 words, 229 speeches). In the day's other speeches the same words show +1.0 [-0.4, 2.2].
 
 ## 2. Why? The details fit "the words belong to the event" better than "he says them because of the bets"
 
 | If he said words to settle bets ... | What we see |
 |---|---|
-| ... one mention is enough, so single mentions should rise | Exactly one mention: +0.6 [-0.4, 1.7]. Five or more: +4.5 [3.6, 5.4] |
+| ... one mention is enough, so single mentions should rise | Exactly one mention: +0.4 [-0.6, 1.5]. Five or more: +4.7 [3.8, 5.6] |
 | ... a said word would more often be said just once | 29.7% in covered speeches, 35.2% for the same words in similar uncovered ones: -5.5 [-7.8, -3.3] |
 | ... "Iran 5+ times" would end just above five more often than just below | Just made it: 44.4%, against 46.0% at made-up thresholds: -1.6 [-10.5, 7.6]. Only 207 contracts are close enough, so this test is weak |
 | ... more money should mean a larger effect | Within a speech, ten times the money: -2.3 [-4.9, 0.2] |
