@@ -285,3 +285,15 @@ def test_public_titles_keep_the_event_and_drop_the_question():
                       "event_title": ["What will Trump say?", "What will Trump say during rally in Rocky Mount, North Carolina?", "What will Donald Trump say during Netanyahu  press conference?",
                                       "Will Trump say \"Wall\" at the UN?", "What will Trump say?"]})
     assert public_titles(d) == {0: "Remarks during rally in Rocky Mount, North Carolina", 1: "Remarks during Netanyahu press conference", 2: "Remarks at the UN", 3: "Remarks"}
+
+
+def test_cross_fit_never_uses_the_speech_it_predicts():
+    from slf.markets.benchmark import cross_fit
+
+    rng = np.random.default_rng(0)
+    d = pd.DataFrame({"event": np.arange(400) // 10, "p": rng.uniform(0.1, 0.9, 400)})
+    d["outcome"] = (rng.random(400) < d["p"]).astype(int)
+    a = cross_fit(d, ["p"])
+    flipped = d.assign(outcome=np.where(d["event"] == 7, 1 - d["outcome"], d["outcome"]))
+    b = cross_fit(flipped, ["p"])
+    assert np.isfinite(a).all() and np.allclose(a[d["event"] == 7], b[d["event"] == 7]) and not np.allclose(a, b)
