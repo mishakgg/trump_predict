@@ -25,7 +25,7 @@ for h, r in json.load(open(sys.argv[1])).items():
             print(f"{h} {w}: {x['markets']} markets, {x['events']} events")
             print("  brier", " ".join(f"{a[:7]} {v['brier']:.4f}" for a, v in x.items() if isinstance(v, dict) and "brier" in v and not a.startswith("blend")))
             for a, v in x.items():
-                if a.startswith("blend"):
+                if isinstance(v, dict) and "gain_vs_price_fixed" in v and a.startswith("blend"):
                     print("  {} {:+.4f} [{:+.4f}, {:+.4f}]".format(a, *v["gain_vs_price_fixed"]))
 PY
 fi

@@ -60,6 +60,19 @@ def walk_forward(d: pd.DataFrame, cols: Sequence[str], min_events: int = 25) -> 
     return out
 
 
+def cross_fit(d: pd.DataFrame, cols: Sequence[str], folds: int = 10, seed: int = 0) -> np.ndarray:
+    """Logistic regression on the columns' log-odds, each tenth of the speeches predicted from the others. For forecasts that
+    exist for too few speeches to fit on earlier months alone; speeches from later months take part in the fit."""
+    from sklearn.linear_model import LogisticRegression
+
+    x, out = np.column_stack([logit(d[c]) for c in cols]), np.full(len(d), np.nan)
+    events = np.random.default_rng(seed).permutation(d["event"].unique())
+    fold = d["event"].map({e: i % folds for i, e in enumerate(events)}).to_numpy()
+    for f in range(min(folds, len(events))):
+        out[fold == f] = LogisticRegression(C=1.0, max_iter=1000).fit(x[fold != f], d["outcome"].to_numpy()[fold != f]).predict_proba(x[fold == f])[:, 1]
+    return out
+
+
 def score(d: pd.DataFrame, arms: Sequence[str], ref: str) -> Dict[str, Any]:
     d = d.dropna(subset=list(arms))
     y, ev = d["outcome"].to_numpy(float), d["event"].to_numpy()
@@ -135,7 +148,6 @@ def main() -> None:
     if a.extra:
         x = pd.read_parquet(a.extra)
         d = d.merge(x, on=["event", "key"], how="left")
-        names += [c for c in x.columns if c.startswith("p_")]
     exact = ev["exact"].to_numpy()[d["event"]]
     seconds = ((ev["ts"] - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1)).to_numpy()
     start = pd.Series(seconds[d["event"]], index=d["market_uid"])
@@ -171,6 +183,17 @@ def main() -> None:
             if r:
                 g = r.get("gain_vs_price_fixed")
                 print(f"  {arm:<18} brier {r['brier']:.4f}  mean {r['mean_forecast']:.3f}" + (f"  gain vs price_fixed {g[0]:+.4f} [{g[1]:+.4f}, {g[2]:+.4f}]" if g else ""))
+        for n in [c for c in q.columns if c.startswith("p_")]:  # only for some speeches: a table of its own
+            z = q[q[n].notna()].copy()
+            if z["event"].nunique() < 10:
+                continue
+            fits = {"price_fixed": ["price"], f"{n}_fixed": [n], "history_fixed": ["history"], f"blend_{n}": ["price", n], "blend_history": ["price", "history"], f"history_and_{n}": ["history", n],
+                    f"blend_history_{n}": ["price", "history", n]}
+            for arm, cols in fits.items():
+                z[arm] = cross_fit(z, cols)
+            res[f"{name} {n}"] = r = {**score(z, ["price", *fits], "price_fixed"), "history_gain_from_it": [round(v, 4) for v in cluster_mean(
+                ((z["history_fixed"] - z["outcome"]) ** 2 - (z[f"history_and_{n}"] - z["outcome"]) ** 2).to_numpy(float), z["event"].to_numpy())]}
+            print(f"  with {n}: {json.dumps(r)}")
         q.drop(columns=["event_title"]).to_parquet(a.out / f"benchmark_rows_{name}.parquet", index=False)
     (a.out / "market_benchmark.json").write_text(json.dumps(res, indent=1))
 
