@@ -492,6 +492,7 @@ class FrontierEvaluator:
         temperature: float = 0.0,
         provider_fn: Optional[Callable[[FrontierRequest], Tuple[str, int, int]]] = None,
         sleep_fn: Callable[[float], None] = time.sleep,
+        reasoning_effort: Optional[str] = None,
     ) -> None:
         prov = provider.strip().lower()
         if prov not in PROVIDER_ENV_VARS:
@@ -508,6 +509,7 @@ class FrontierEvaluator:
         self.temperature = float(temperature)
         self._custom_provider_fn = provider_fn
         self._sleep = sleep_fn
+        self.reasoning_effort = reasoning_effort  # OpenAI only; for models that cannot turn reasoning off
         self._client: Any = None
 
     def _get_api_key(self) -> str:
@@ -559,7 +561,10 @@ class FrontierEvaluator:
                     ],
                     "response_format": {"type": "json_object"},
                 }
-                if is_gpt5_or_reasoning:
+                if self.reasoning_effort:  # these models reject `temperature`
+                    kwargs["max_completion_tokens"] = req.max_tokens
+                    kwargs["reasoning_effort"] = self.reasoning_effort
+                elif is_gpt5_or_reasoning:
                     kwargs["max_completion_tokens"] = req.max_tokens
                     if req.model.startswith("gpt-5"):
                         kwargs["reasoning_effort"] = "none"
@@ -583,7 +588,10 @@ class FrontierEvaluator:
                     ],
                     "response_format": {"type": "json_object"},
                 }
-                if is_gpt5_or_reasoning:
+                if self.reasoning_effort:
+                    payload["max_completion_tokens"] = req.max_tokens
+                    payload["reasoning_effort"] = self.reasoning_effort
+                elif is_gpt5_or_reasoning:
                     payload["max_completion_tokens"] = req.max_tokens
                     if req.model.startswith("gpt-5"):
                         payload["reasoning_effort"] = "none"
