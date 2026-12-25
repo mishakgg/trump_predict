@@ -1,6 +1,7 @@
 # Training set v4: Trump's words from recordings
 
-Code: `src/slf/media/`, `scripts/run_media_pipeline.sh`. Run: `notebooks/07_media_corpus.ipynb`.
+Code: `src/slf/media/`, `scripts/run_media_pipeline.sh`. Run: `notebooks/07_media_corpus.ipynb` (Colab),
+with transcription optionally on Kaggle in `notebooks/08_kaggle_asr.ipynb`.
 Status, 25 December 2026: built and tested on CPU with synthetic data. **Nothing has been downloaded or transcribed yet.**
 
 ## Why
@@ -126,13 +127,30 @@ if the projection exceeds `MAX_ASR_CU` (default 60).
 | ASR + diarization, 500 h of audio | 30-60x realtime on an L4: about 10-20 L4 hours, 25-50 Colab units. On Kaggle's free T4s, about a week of the weekly quota with two shards |
 | 4B pilots | Two runs on the 20% subsets, a few Colab units each, plus scoring |
 
+## Transcribing on Kaggle
+
+`notebooks/08_kaggle_asr.ipynb` runs only step 3 (asr), one process per T4. It costs no Colab units.
+
+- **Audio in.** Either upload `data/media` (with `audio/`) from home as a private Kaggle dataset, or let the
+  notebook fetch the podcast feeds itself. YouTube usually refuses Kaggle's addresses, and is then skipped.
+- **Time limit.** Sessions stop at 12 hours, so `asr --deadline-minutes 660` starts no new file after 11 hours.
+  The next run takes the previous output as an input and skips what is done. Kaggle's weekly GPU quota
+  (30 hours when last checked; it changes) is the real limit.
+- **Out.** `media_for_drive.tar` (candidates, downloads log, transcripts; no audio) goes into `data/media` on
+  Drive. Then notebook 07 Part A runs with `SKIP_ASR=1` (CPU is enough), and Part B on a Colab L4.
+- **Why the pilots stay on Colab.** T4s have no bf16, so the 4B pilots would need fp16 or 4-bit. Arms
+  trained that way could not be compared fairly with the bf16 `v3_clean` adapter, which is reused.
+- **Speed.** Unmeasured. My guess is 10-25x realtime per T4 with diarization, so 250-600 hours of audio per
+  session on two GPUs. The shard logs report the real figure.
+
 ## What Miko has to do
 
 1. On Hugging Face, accept the terms of `pyannote/speaker-diarization-3.1` and
    `pyannote/segmentation-3.0`, and add a read token to Colab Secrets as `HF_TOKEN`.
 2. Run discovery and download on his own computer (commands in notebook 07). Then mark the search
    hits in `review.csv` and run `discover --apply-review` and `download` again.
-3. Run notebook 07, Part A, then Part B.
+3. Run notebook 07, Part A, then Part B. Or transcribe on Kaggle with notebook 08 first, then run Part A
+   with `SKIP_ASR=1`.
 
 To add recordings later: run discover and download again, delete `media_docs.jsonl` and
 `pilot_v4/`, and rerun.
