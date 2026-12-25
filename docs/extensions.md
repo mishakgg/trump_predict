@@ -45,20 +45,28 @@ None of the gain carries over to Biden or to the reporters and officials who spe
 
 ## Did he say it? A quote check
 
-Score of a passage: how many bits tuning saves on it. AUC is the chance that a Trump passage scores above another one.
-The baseline is a letter-pattern classifier trained on earlier Trump and Biden speeches; our score sees no other speaker.
+Score of a passage: how many bits tuning saves on it. AUC is the chance that a Trump passage scores above another one. The
+rival is a letter-pattern classifier trained on earlier speeches: Trump against Biden, or Trump against the guests,
+officials and reporters of his own earlier events (1.17 million words). Our score sees no other speaker. "Both" is the mean of our score and
+the second rival's, on one scale and fitted to nothing.
 
-| Passage | against Biden: ours | baseline | against others at the same events: ours | baseline |
+| Trump against others at the same events | ours | rival trained on Biden | rival trained on such people | both |
 |---|---|---|---|---|
-| 15 tokens | 0.833 [0.821, 0.847] | 0.839 [0.824, 0.854] | 0.804 [0.788, 0.821] | 0.755 [0.735, 0.774] |
-| 30 tokens | 0.889 [0.877, 0.899] | 0.906 [0.893, 0.918] | 0.863 [0.845, 0.879] | 0.804 [0.781, 0.825] |
-| 60 tokens | 0.932 [0.923, 0.942] | 0.959 [0.950, 0.967] | 0.913 [0.891, 0.931] | 0.856 [0.833, 0.877] |
-| 120 tokens | 0.962 [0.955, 0.969] | 0.982 [0.975, 0.987] | 0.931 [0.902, 0.955] | 0.888 [0.859, 0.913] |
-| 240 tokens | 0.985 [0.980, 0.990] | 0.993 [0.987, 0.997] | 0.950 [0.907, 0.980] | 0.920 [0.885, 0.948] |
+| 15 tokens | 0.804 [0.788, 0.821] | 0.755 [0.735, 0.774] | 0.819 [0.801, 0.837] | **0.874** [0.859, 0.888] |
+| 30 tokens | 0.863 [0.845, 0.879] | 0.804 [0.781, 0.825] | 0.870 [0.848, 0.890] | **0.917** [0.897, 0.933] |
+| 60 tokens | 0.913 [0.891, 0.931] | 0.856 [0.833, 0.877] | 0.914 [0.893, 0.932] | **0.953** [0.934, 0.967] |
 
-- Against Biden, whom the baseline was trained on, the simple baseline is as good or better.
-- Against people it has never seen, in the same rooms and on the same topics, our score is better up to 60 tokens. At 120
-  and 240 tokens the intervals overlap. A baseline trained on such speakers would be a harder rival; we have not built one.
+| Trump against Biden | ours | rival trained on Biden | rival trained on people at his events | both |
+|---|---|---|---|---|
+| 15 tokens | 0.833 [0.821, 0.847] | 0.839 [0.824, 0.854] | 0.753 [0.733, 0.772] | 0.855 [0.840, 0.869] |
+| 30 tokens | 0.889 [0.877, 0.899] | 0.906 [0.893, 0.918] | 0.816 [0.796, 0.837] | 0.908 [0.893, 0.921] |
+| 60 tokens | 0.932 [0.923, 0.942] | 0.959 [0.950, 0.967] | 0.863 [0.843, 0.884] | 0.945 [0.934, 0.957] |
+
+- **Our score alone does not beat a simple rival trained on the right people.** An earlier version of this page showed a
+  clear win on events; the rival there had only ever seen Biden.
+- A rival is good at the people it was trained on and weak on others. Ours needs no examples of the other speaker and does
+  well against both.
+- The two see different things: together they beat either one against people at the same events.
 - The untuned model matters: the tuned model's probability alone reaches only 0.62 to 0.82.
 - This says how well a passage *sounds* like him. It is not proof that he said it, and it has not been tested against
   people or models who imitate him on purpose.
