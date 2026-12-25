@@ -1,6 +1,6 @@
 # SFT Trained LoRA Adapters (`models/`)
 
-All LoRA adapter weights (`*.safetensors`) are stored via **Git LFS** (`~826 MB` total across the 3 uploaded models). Base model tokenizers (`tokenizer.json`) are intentionally omitted to keep repository LFS usage well under 1 GB — load the exact matching tokenizer directly from Hugging Face via `AutoTokenizer.from_pretrained(base_model_id)`.
+All LoRA adapter weights (`*.safetensors`) are stored via **Git LFS** (`~1.8 GB` total across all 4 models). Base model tokenizers (`tokenizer.json`) are intentionally omitted to keep LFS usage down — load the exact matching tokenizer directly from Hugging Face via `AutoTokenizer.from_pretrained(base_model_id)`.
 
 | Directory | Base Checkpoint | Training Data | Precision / Config | 40-doc 8K Val BPB (PPL) | 40-doc 8K Prospective BPB (`Mar–Oct 2026`) | Adapter Size |
 |---|---|---|---|---:|---:|---:|
@@ -8,9 +8,9 @@ All LoRA adapter weights (`*.safetensors`) are stored via **Git LFS** (`~826 MB`
 | `sft_qwen35_4b_v1/final_adapter` | `Qwen/Qwen3.5-4B` | 100% v1 (1 epoch) | 4-bit QLoRA (`r=32, alpha=64`) | `0.74752` (`8.58`) | `0.75296` (`8.61`) | `247.8 MB` |
 | `sft_qwen35_4b_base_v2_pilot/final_adapter` | `Qwen/Qwen3.5-4B-Base` | 20% v2 pilot (`90` steps, exact token-weighted grad-accum) | 4-bit QLoRA (`r=32, alpha=64`) + BF16 Liger Fused CE | `0.77185` (`9.20`) *(107-doc full val: `0.76386` / `9.04`)* | — | `247.8 MB` |
 
-### `sft_qwen35_27b_v3/best_adapter` (best model, weights not uploaded yet)
+### `sft_qwen35_27b_v3/best_adapter` (best model, `934 MB`)
 
-Only the config, training history and scores are here so far. `adapter_model.safetensors` (`934 MB`) is still on the project's Google Drive, in `outputs/checkpoints/v3_sft_qwen35_27b/best_adapter`.
+Load it like the 9B below, with `Qwen/Qwen3.5-27B` as the base. To download only this adapter: `git lfs pull --include "models/sft_qwen35_27b_v3/**"` in a clone made with `GIT_LFS_SKIP_SMUDGE=1`.
 
 | Base Checkpoint | Training Data | Precision / Config | Training | 107-doc Val BPB (PPL) | 120-doc Prospective BPB (PPL) |
 |---|---|---|---|---:|---:|
