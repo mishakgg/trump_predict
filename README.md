@@ -27,7 +27,9 @@ trump_predict/
 │   ├── 04_gemini_comparison.ipynb     # Frontier Gemini/GPT comparison notebook
 │   ├── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
 │   ├── 07_media_corpus.ipynb          # Training set v4 from recordings (see docs/media_corpus.md)
-│   └── 08_kaggle_asr.ipynb            # Transcription step of 07 on Kaggle's 2x T4
+│   ├── 08_kaggle_asr.ipynb            # Transcription step of 07 on Kaggle's 2x T4
+│   ├── 07_word_markets.ipynb          # Betting markets on his words (see docs/word_markets.md)
+│   └── 08_token_losses_and_simulation.ipynb # Header gains, quote check, mixing, simulations (see docs/extensions.md)
 ├── src/slf/                           # Clean Python package (`speaker-language-forecasting`)
 │   ├── config.py                      # Model IDs, chronological cutoffs, paths
 │   ├── data/                          # Downloaders (GovInfo DCPD, APP, News, HF), dedup, corpus builders
