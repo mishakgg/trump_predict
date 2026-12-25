@@ -48,6 +48,7 @@ trump_predict/
     ├── frontier_benchmarks/           # Paired GPT-5.4 / GPT-5.4-mini / Gemini 3.1 Pro comparisons
     ├── rl_v1/                         # Arm A v1 diagnostics, baselines, A1–A3 runs, Val & Prosp. confirms
     ├── rl_v2/                         # Arm A v2 5-source diagnostics, baselines, & live Stage 3–4 outputs
+    ├── level_up/                      # Word markets, header gains by word class, quote check, model mixing
     └── figures/                       # Publication-ready diagnostic & RQ3 plots
 ```
 
@@ -95,6 +96,18 @@ The two SFT models also differ in training data, the header fix and precision, s
 **Arm A v2 Stage 1 (5-source enriched pool: GovInfo official written orders/statements + 25,772 daily news headlines + topical mid-speech chunks + engagement-enriched social posts):**
 - True `9B-Base` SFT oracle ceiling jumped **+38%**: **`+0.00562` bpb (`k=4`)** and **`+0.00519` bpb (`k=8`, `[+0.00361, +0.00715]`)**, passing the `0.005` gate across all 3 historical eras + `+0.00670` bpb on `2025–2026_val`.
 - New 4-recent anchored hybrid baseline (`hybrid_recent4_embed_k8`) eliminated the `2023–2025` recency regression (`-0.0116 → +0.00003`), achieving **`0.75064` bpb** (`+0.00082` over `most_recent_k8`) before any v2 RL training. Direct-`9B` GRPO Stages 3–4 are currently running.
+
+### 3. Outside Benchmarks & Uses of the Trained Models (25 Dec 2026)
+
+No model was trained for these. Details and intervals: [docs/PROGRESS_LOG.md](docs/PROGRESS_LOG.md); raw reports: `results/level_up/`; code: PR #20 and PR #23.
+
+| Question | Result |
+|---|---|
+| Do our word forecasts beat betting prices? | **No.** Best blend against the price: `+0.0018` Brier `[-0.0007, +0.0042]` at midnight before the event, `-0.0001` `[-0.0021, +0.0017]` one hour before |
+| Do words rise when people can bet on them? | Yes, `+17.8` points `[13.1, 22.1]`, and choosing timely words does not explain it (`-0.8` `[-2.5, 0.7]` in 2017–2020). Whether the bets cause it is open |
+| Where do recent posts help? | On first mentions: `16%` of the tokens, `64%` of the 27B's gain. The total gain is small (`+0.0020` BPB) |
+| Can it tell his words from others'? | AUC `0.913` `[0.891, 0.931]` on 60 tokens against people at the same events; simple baseline `0.856` |
+| Does combining models help? | `27B` + `9B` + a memory of all earlier speeches: **`+0.0065`** BPB `[0.0057, 0.0073]` over the `27B` alone |
 
 ---
 
