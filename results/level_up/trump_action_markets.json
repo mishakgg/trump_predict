@@ -1,0 +1,24 @@
+{
+ "what": "Polymarket markets about what Trump does, not single words he says. Price taken at moments known in advance; deadline must have passed. price_minus_outcome and gains are means with 95% intervals that resample whole events. Gains are in Brier score.",
+ "pulled": "2026-12-25",
+ "code": "scripts/survey_trump_actions.py, src/slf/markets/actions.py",
+ "full_output": "Drive: data/markets/trump_actions.json, action_test.txt",
+ "his_actions": {
+  "two_days_after_opening": {"contracts": 3094, "events": 910, "mean_price": 0.350, "happened": 0.320, "price_minus_outcome": [0.0300, 0.0114, 0.0487], "recalibrated_gain": [0.0004, -0.0011, 0.0020], "his_words_gain_over_recalibrated": [-0.0004, -0.0012, 0.0003]},
+  "halfway": {"contracts": 2365, "events": 755, "mean_price": 0.272, "happened": 0.245, "price_minus_outcome": [0.0271, 0.0107, 0.0447], "recalibrated_gain": [0.0011, -0.0004, 0.0027], "his_words_gain_over_recalibrated": [-0.0004, -0.0017, 0.0009]},
+  "week_before_deadline": {"contracts": 1805, "events": 605, "mean_price": 0.186, "happened": 0.158, "price_minus_outcome": [0.0277, 0.0140, 0.0417], "recalibrated_gain": [0.0026, 0.0001, 0.0051], "his_words_gain_over_recalibrated": [0.0001, -0.0007, 0.0008]}
+ },
+ "week_before_deadline_by_type_and_money_traded": {
+  "one yes-or-no question, all": {"contracts": 421, "price_minus_outcome": [-0.0016, -0.0244, 0.0181]},
+  "several answers, all": {"contracts": 1384, "events": 184, "price_minus_outcome": [0.0366, 0.0192, 0.0533], "recalibrated_gain": [0.0030, 0.0002, 0.0057]},
+  "several answers, under $10k": {"contracts": 534, "events": 110, "mean_price": 0.261, "happened": 0.185, "price_minus_outcome": [0.0755, 0.0432, 0.1086], "recalibrated_gain": [0.0067, 0.0016, 0.0116]},
+  "several answers, $10k to $100k": {"contracts": 554, "events": 123, "mean_price": 0.180, "happened": 0.148, "price_minus_outcome": [0.0323, 0.0081, 0.0566], "recalibrated_gain": [0.0021, -0.0017, 0.0059]},
+  "several answers, over $100k": {"contracts": 296, "events": 93, "mean_price": 0.160, "happened": 0.186, "price_minus_outcome": [-0.0253, -0.0628, 0.0043], "recalibrated_gain": [-0.0041, -0.0104, 0.0013]}
+ },
+ "insults_praise_endorsements_own_fit": {
+  "halfway": {"scored_contracts": 299, "events": 32, "his_words_gain_over_price": [-0.0038, -0.0107, 0.0025]},
+  "week_before_deadline": {"scored_contracts": 205, "events": 23, "his_words_gain_over_price": [-0.0032, -0.0100, 0.0048]}
+ },
+ "publicly_insult_or_praise": {"events": 39, "settled_contracts": 636, "settled_yes": 0.605, "open_contracts": 44, "volume_usd": 17134744},
+ "limits": ["The split by money traded was chosen after seeing the first result, so it needs a fresh test", "Prices are not what a buyer would pay: the gap between bid and ask is not subtracted", "His words were tested only as counts of topic words in speeches and posts, not with the tuned models"]
+}
