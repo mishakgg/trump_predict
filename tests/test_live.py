@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from slf.markets import pull
 from slf.markets.live import apply, current_price, fit, read_sealed, score, seal, sealed_rows
 
 NOW = pd.Timestamp("2026-12-25T12:00:00Z")
@@ -68,3 +69,9 @@ def test_current_price(m, want):
 
 def test_nothing_sealed_yet(tmp_path):
     assert score(read_sealed(tmp_path), {})["settled"] == 0
+
+
+def test_a_name_that_contains_say_is_not_a_word_series(monkeypatch):
+    series = [{"ticker": "KXTRUMPELSAYEDMEET", "title": "Trump El-Sayed meeting"}, {"ticker": "KXTRUMPSAY", "title": "Trump"}, {"ticker": "KXTRUMPMENTION", "title": "Trump"}]
+    monkeypatch.setattr(pull, "get_json", lambda *a, **k: {"series": series})
+    assert [s["ticker"] for s in pull.kalshi_series()] == ["KXTRUMPSAY", "KXTRUMPMENTION"]
