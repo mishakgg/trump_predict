@@ -26,6 +26,7 @@ score() { local out=$1 file=$2 n=$3; shift 3; stage "token losses $out" python -
 
 for s in "$@"; do case $s in
 vllm)
+  [ "$GB" -ge 40 ] || continue  # only the simulations use it
   [ -x "$V" ] || { python -m venv /content/vllm_env 2>/dev/null || { pip install -q uv && uv venv --seed /content/vllm_env; }; }
   stage "vLLM environment" /content/vllm_env/bin/pip install -q vllm==0.35.0 peft==0.22.0 scipy scikit-learn pandas ;;
 others)
