@@ -6,17 +6,17 @@ set -uo pipefail
 R=${ROOT:-/content/drive/MyDrive/speaker-language-forecasting}
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_DISABLE_PROGRESS_BARS=1 PYTHONUNBUFFERED=1
-P=$R/data/processed; C=$R/outputs/checkpoints; M=$R/data/markets; E=$R/outputs/eval/level_up; V=/content/vllm_env/bin/python
+P=$R/data/processed; C=$R/outputs/checkpoints; M=$R/data/markets; E=$R/outputs/eval/level_up; V=${VLLM_PYTHON:-/content/vllm_env/bin/python}
 mkdir -p "$E"
 quiet() { grep --line-buffered -vE "HTTP Request|FutureWarning|warnings.warn|HF_TOKEN|Loading weights" || true; }
 say() { echo "=== $(date -u +%H:%M) UTC | $*" | tee -a "$E/progress.log"; }
-stage() { local name=$1; shift; say "$name"; "$@" 2>&1 | quiet; [ "${PIPESTATUS[0]}" = 0 ] || say "FAILED: $name"; }
+stage() { local name=$1; shift; say "$name"; "$@" 2>&1 | quiet; local st=${PIPESTATUS[0]}; [ "$st" = 0 ] || say "FAILED: $name"; return "$st"; }
 adapter() { for a in best_adapter final_adapter; do [ -d "$1/$a" ] && { echo "$1/$a"; return; }; done; echo "missing adapter in $1" >&2; exit 1; }
 A9=$(adapter "$C/v2_sft_qwen35_9b_base") || exit 1
 A27=$(adapter "$C/v3_sft_qwen35_27b") || exit 1
 TEST=$P/eval_prospective_v2.jsonl; VAL=$P/sft_val_v2.jsonl; TRAIN=$P/sft_train_v2.jsonl
-N_TEST=${N_TEST:-150}; N_VAL=${N_VAL:-60}; N_SPEECHES=${N_SPEECHES:-40}; N_SIMS=${N_SIMS:-64}; SIM_MINUTES=${SIM_MINUTES:-90}
-M9=(--model-id Qwen/Qwen3.5-9B-Base); M27=(--model-id Qwen/Qwen3.5-27B)
+N_TEST=${N_TEST:-150}; N_VAL=${N_VAL:-60}; N_OTHERS=${N_OTHERS:-120}; N_SPEECHES=${N_SPEECHES:-40}; N_SIMS=${N_SIMS:-64}; SIM_MINUTES=${SIM_MINUTES:-90}
+M9=(--model-id "${BASE9:-Qwen/Qwen3.5-9B-Base}"); M27=(--model-id "${BASE27:-Qwen/Qwen3.5-27B}"); W=${WORK:-/content}
 score() { local out=$1 file=$2 n=$3; shift 3; stage "token losses $out" python -m slf.eval.token_losses score --speeches "$file" --max-docs "$n" --out-dir "$E/$out" "$@"; }
 
 for s in "$@"; do case $s in
@@ -27,14 +27,14 @@ others)
   [ -s "$E/biden.jsonl" ] || stage "Biden transcripts" python -m slf.data.other_speakers biden --out "$E/biden.jsonl" --speeches 200
   [ -s "$E/same_events.jsonl" ] || stage "other people in Trump's transcripts" python -m slf.data.other_speakers same-events --speeches "$TEST" --out "$E/same_events.jsonl" ;;
 losses9)
-  head -n 120 "$E/biden.jsonl" > /content/biden_eval.jsonl; tail -n +121 "$E/biden.jsonl" > "$E/biden_style_train.jsonl"
+  head -n "$N_OTHERS" "$E/biden.jsonl" > $W/biden_eval.jsonl; tail -n +$((N_OTHERS + 1)) "$E/biden.jsonl" > "$E/biden_style_train.jsonl"
   score 9b_test "$TEST" "$N_TEST" "${M9[@]}" --adapter "$A9"
   score 9b_val "$VAL" "$N_VAL" "${M9[@]}" --adapter "$A9"
   score base9_test "$TEST" "$N_TEST" "${M9[@]}" --conditions no_posts
   for o in biden same_events; do
-    f=$E/$o.jsonl; [ $o = biden ] && f=/content/biden_eval.jsonl
-    score "9b_$o" "$f" 200 "${M9[@]}" --adapter "$A9" --conditions no_posts
-    score "base9_$o" "$f" 200 "${M9[@]}" --conditions no_posts
+    f=$E/$o.jsonl; [ $o = biden ] && f=$W/biden_eval.jsonl
+    score "9b_$o" "$f" "$N_OTHERS" "${M9[@]}" --adapter "$A9" --conditions no_posts
+    score "base9_$o" "$f" "$N_OTHERS" "${M9[@]}" --conditions no_posts
   done ;;
 losses27)
   score 27b_test "$TEST" "$N_TEST" "${M27[@]}" --adapter "$A27"
@@ -46,14 +46,16 @@ reports)
   stage "quote check" python -m slf.eval.quote_check --trump "$E/base9_test" "$E/9b_test" --others biden="$E/base9_biden,$E/9b_biden" same_events="$E/base9_same_events,$E/9b_same_events" \
     --style-trump "$VAL" --style-others "$E/biden_style_train.jsonl" --out "$E/quote_check.json" ;;
 sims)
-  S=(--speeches "$TEST" --history "$VAL" "$TRAIN" "${M9[@]}" --adapter "$A9" --merged-dir /content/merged_9b --out-dir "$E/sims_9b" --min-words 300 --n-sims "$N_SIMS")
-  [ -s "$E/sim_ids.txt" ] || stage "speeches with markets" python -m slf.markets.from_sims pick --matched "$M/matched_markets_both.parquet" --processed "$P" --out "$E/sim_ids.txt" --max-speeches "$N_SPEECHES"
-  stage "merge the adapter" python -m slf.sim.simulate "${S[@]}" --merge-only
-  stage "count tokens" python -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --dry-run
-  stage "simulate" "$V" -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --backend vllm --max-minutes "$SIM_MINUTES"
+  S=(--speeches "$E/sim_ids.jsonl" --history "$VAL" "$TRAIN" "${M9[@]}" --adapter "$A9" --merged-dir $W/merged_9b --out-dir "$E/sims_9b" --min-words 300 --n-sims "$N_SIMS")
+  [ -s "$E/sim_ids.txt" ] || stage "speeches with markets" python -m slf.markets.from_sims pick --matched "$M/matched_markets_both.parquet" --processed "$P" --out "$E/sim_ids.txt" --max-speeches "$N_SPEECHES" || continue
+  stage "merge the adapter" python -m slf.sim.simulate "${S[@]}" --merge-only || continue
+  stage "count tokens" python -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --dry-run || continue
+  stage "simulate" "$V" -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --backend "${BACKEND:-vllm}" --max-minutes "$SIM_MINUTES"
+  ls "$E"/sims_9b/*.jsonl.gz > /dev/null 2>&1 || { say "no simulations, skipping their reports"; continue; }
   stage "simulations to contracts" python -m slf.markets.from_sims convert --matched "$M/matched_markets_both.parquet" --processed "$P" --sims "$E/sims_9b" --out "$M/sims.parquet"
   [ -f "$M/same_forecast_pairs_both.parquet" ] && stage "do simulations prefer listed words" python -m slf.markets.from_sims explain --pairs "$M/same_forecast_pairs_both.parquet" --sims "$E/sims_9b" --out "$E/sims_9b_listed_words.json"
-  stage "simulations against mention rates" python -m slf.sim.score --speeches "$TEST" --history "$VAL" "$TRAIN" --terms results/corpus_audits/keyword_bank.json --sims "$E/sims_9b" --min-words 300 --out "$E/sims_9b_report.json" ;;
+  stage "simulations against mention rates" python -m slf.sim.score --speeches "$TEST" --history "$VAL" "$TRAIN" --terms results/corpus_audits/keyword_bank.json --sims "$E/sims_9b" --min-words 300 --out "$E/sims_9b_report.json"
+  stage "market benchmark with simulations" bash scripts/run_markets.sh bench ;;
 bert)
   stage "listing test with the similar-word control" bash scripts/run_markets.sh listing ;;
 *) echo "unknown stage $s"; exit 1 ;;
