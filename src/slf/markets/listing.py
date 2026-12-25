@@ -150,14 +150,13 @@ class Substitutes:
         for s in range(0, len(ctx), self.batch):
             idx = order[s : s + self.batch]
             enc = self.tok([ctx[i] for i in idx], return_tensors="pt", padding=True, truncation=True, max_length=192).to(self.device)
-            with self.torch.inference_mode():
-                logits = self.model(**enc).logits
-            for row, i in enumerate(idx):
-                pos = (enc["input_ids"][row] == self.tok.mask_token_id).nonzero()
-                if len(pos):
-                    p, j = logits[row, pos[0, 0]].softmax(-1).topk(50)
-                    for a, b in zip(j.tolist(), p.tolist()):
-                        top[owner[i]][a] += b
+            mask = enc["input_ids"] == self.tok.mask_token_id
+            with self.torch.inference_mode():  # word scores at the mask only: for all positions they take gigabytes
+                at_mask = self.model.bert(**enc).last_hidden_state[self.torch.arange(len(idx)), mask.int().argmax(1)]
+                p, j = self.model.cls(at_mask).softmax(-1).topk(50)
+            for i, ok, ws, ps in zip(idx, mask.any(1).tolist(), j.tolist(), p.tolist()):
+                for a, b in zip(ws, ps) if ok else ():
+                    top[owner[i]][a] += b
         out: List[Optional[str]] = []
         for i, (t, e) in enumerate(pairs):
             bad = set(t.forms) | {w for a in t.aliases for w in a.split()} | banned.get(e, set())
