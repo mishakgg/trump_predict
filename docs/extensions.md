@@ -25,7 +25,7 @@ That is about 0.3% of the loss: real, but small. It is not spread evenly. Gain o
 | Numbers | 0.014 [0.007, 0.023] | 0.007 [0.002, 0.013] |
 | Function words | 0.019 [0.014, 0.025] | 0.003 [0.003, 0.004] |
 
-First mentions are 17% of the tokens and carry 64% of the gain (59% for the 9B). The same pattern holds against
+First mentions are 16% of the tokens and carry 64% of the gain (59% for the 9B). The same pattern holds against
 `wrong_date` (63% and 59%), so it comes from posts of the right days and not from having any posts at all. Once a topic is
 open, the speech itself tells the model more than the posts do.
 
