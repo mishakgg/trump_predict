@@ -199,12 +199,67 @@ def fetch_all_app_trump(out_path: Path, max_workers: int = 4) -> pd.DataFrame:
     return df
 
 
+DEBATES_LISTING = BASE_URL + "/documents/app-categories/elections-and-transitions/debates"
+_TRUMP_DEBATE_TITLE_RE = re.compile(r"^(?:Republican Candidates Debate|Presidential Debate)\b", re.I)
+
+
+def is_trump_debate_listing(title: str, date_iso: str) -> bool:
+    """Debates Trump could be in: 2015-2016 and 2023-2024 Republican primaries, general elections 2016-2024.
+
+    He skipped the 2023-2024 primary debates, so those are kept here and dropped later by the
+    TRUMP speaker-label check. Vice-presidential debates never match the title rule.
+    """
+    return bool(_TRUMP_DEBATE_TITLE_RE.match(title or "")) and "2015-06-01" <= (date_iso or "") <= "2024-12-31"
+
+
+def fetch_app_debates(out_path: Path, max_pages: int = 25, sleep_s: float = 0.5) -> pd.DataFrame:
+    """Debate transcripts with Trump in them, from APP's debates category (the person filter misses most)."""
+    session = requests.Session()
+    session.headers.update(HEADERS)
+    targets: List[str] = []
+    for page in range(max_pages):
+        r = session.get(DEBATES_LISTING, params={"page": page} if page else None, timeout=25)
+        r.raise_for_status()
+        links = [(rel, _strip_tags(t)) for rel, t in re.findall(r'href="(/documents/[^"?#]+)"[^>]*>(.*?)</a>', r.text, re.S)
+                 if not any(sk in rel for sk in _SKIP_SLUGS)]
+        if not links:
+            break
+        # Listing dates are not parsed (their place in the markup is not fixed); the document's own date is checked below.
+        targets += [BASE_URL + rel for rel, t in links if _TRUMP_DEBATE_TITLE_RE.match(t)]
+        if f"page={page + 1}" not in r.text:
+            break
+        time.sleep(sleep_s)
+    targets = list(dict.fromkeys(targets))
+    logger.info("APP debates listing: %d candidate debates", len(targets))
+    out: List[Dict[str, Any]] = []
+    for url in targets:
+        time.sleep(sleep_s)
+        r = session.get(url, timeout=25)
+        if r.status_code != 200:
+            continue
+        rec = parse_app_document_html(url, r.text, "64", "debates_category")
+        if rec and is_trump_debate_listing(rec["title"], rec["speech_date"]) and re.search(r"(?m)^\s*TRUMP\s*:", rec["body_text"]):
+            out.append(rec)
+    df = pd.DataFrame(out)
+    if not df.empty:
+        df = df.drop_duplicates(subset=["doc_id"]).sort_values(["speech_date", "doc_id"]).reset_index(drop=True)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(out_path, index=False)
+        logger.info("Saved %d debates with Trump -> %s", len(df), out_path)
+    return df
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, default=Path(r"F:\slf_cache\raw\app_trump_spoken.parquet"))
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--debates", action="store_true", help="Fetch the debates category instead (writes --out)")
     args = p.parse_args()
+    if args.debates:
+        df = fetch_app_debates(args.out)
+        print(json.dumps({"debates": len(df), "dates": df["speech_date"].tolist() if not df.empty else []}, indent=2))
+        return
     df = fetch_all_app_trump(args.out, max_workers=args.workers)
     if not df.empty:
         print(json.dumps({
