@@ -26,7 +26,7 @@ for h, r in json.load(open(sys.argv[1])).items():
             print("  brier", " ".join(f"{a[:7]} {v['brier']:.4f}" for a, v in x.items() if isinstance(v, dict) and "brier" in v and not a.startswith("blend")))
             for a, v in x.items():
                 if isinstance(v, dict) and "gain_vs_price_fixed" in v and a.startswith("blend"):
-                    print("  {} {:+.4f} [{:+.4f}, {:+.4f}]".format(a, *v["gain_vs_price_fixed"]))
+                    print("  {} {:+.4f} [{:+.4f}, {:+.4f}] | vs price {:+.4f} [{:+.4f}, {:+.4f}]".format(a, *v["gain_vs_price_fixed"], *v.get("gain_vs_price", [float("nan")] * 3)))
 PY
 fi
 if [[ $STEP == fresh || $STEP == all ]]; then

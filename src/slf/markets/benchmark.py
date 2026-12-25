@@ -84,6 +84,8 @@ def score(d: pd.DataFrame, arms: Sequence[str], ref: str) -> Dict[str, Any]:
         out[a] = {"brier": round(float(loss[a].mean()), 4), "mean_forecast": round(float(d[a].mean()), 3)}
         if a != ref:
             out[a][f"gain_vs_{ref}"] = [round(v, 4) for v in cluster_mean(loss[ref] - loss[a], ev)]
+        if a != "price" and "price" in loss:
+            out[a]["gain_vs_price"] = [round(v, 4) for v in cluster_mean(loss["price"] - loss[a], ev)]
     return out
 
 
