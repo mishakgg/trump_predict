@@ -75,3 +75,12 @@ def test_a_name_that_contains_say_is_not_a_word_series(monkeypatch):
     series = [{"ticker": "KXTRUMPELSAYEDMEET", "title": "Trump El-Sayed meeting"}, {"ticker": "KXTRUMPSAY", "title": "Trump"}, {"ticker": "KXTRUMPMENTION", "title": "Trump"}]
     monkeypatch.setattr(pull, "get_json", lambda *a, **k: {"series": series})
     assert [s["ticker"] for s in pull.kalshi_series()] == ["KXTRUMPSAY", "KXTRUMPMENTION"]
+
+
+def test_scoring_before_the_first_forecast_does_nothing(monkeypatch, tmp_path, capsys):
+    from slf.markets import live
+
+    monkeypatch.setattr(live, "snapshot", lambda: pytest.fail("no need to ask the markets"))
+    monkeypatch.setattr("sys.argv", ["live", "score", "--dir", str(tmp_path / "live")])
+    live.main()
+    assert "nothing sealed yet" in capsys.readouterr().out and not (tmp_path / "live").exists()
