@@ -151,6 +151,8 @@ def main() -> None:
         now = pd.Timestamp(dt.datetime.now(dt.timezone.utc)).floor("s")
         rows = sealed_rows(snapshot(), json.loads(a.config.read_text()), now)
         print(f"{len(rows)} open contracts" + (f" -> {seal(a.dir, rows, a.config, now)}" if rows else ", nothing to seal"))
+    elif not list(a.dir.glob("*.jsonl")):  # no contract has been open since the log began
+        print("nothing sealed yet, nothing to score")
     else:
         d = snapshot()
         r = score(read_sealed(a.dir), d.dropna(subset=["outcome"]).set_index("market_uid")["outcome"].to_dict())
