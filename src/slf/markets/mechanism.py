@@ -174,6 +174,26 @@ def money_within_speech(d: pd.DataFrame, n_boot: int = 2000) -> Dict[str, Any]:
     return {"words": len(d), "points_per_tenfold_money": [round(100 * v, 1) for v in (solve(np.ones(len(ids)))[0], *np.quantile(boot, [0.025, 0.975]))]}
 
 
+def same_mix(diff: np.ndarray, event: np.ndarray, forecast: np.ndarray, target: np.ndarray, n_boot: int = 2000) -> List[float]:
+    """Average excess after reweighting these words so that their forecasts are spread like `target`. Words he nearly always
+    says have no room for a jump, so two periods can only be compared at the same mix."""
+    b, t = (np.minimum(4, (np.asarray(f) * 5).astype(int)) for f in (forecast, target))
+    share = np.bincount(t, minlength=5) / len(t)
+    share = np.where(np.bincount(b, minlength=5) >= 10, share, 0)
+    ids, inv = np.unique(event, return_inverse=True)
+    total, count = np.zeros((len(ids), 5)), np.zeros((len(ids), 5))
+    np.add.at(total, (inv, b), diff)
+    np.add.at(count, (inv, b), 1)
+
+    def mean(w: np.ndarray) -> float:
+        n = w @ count
+        ok = (n > 0) & (share > 0)
+        return float((share[ok] * (w @ total)[ok] / n[ok]).sum() / share[ok].sum())
+
+    pick = np.random.default_rng(0).multinomial(len(ids), np.full(len(ids), 1 / len(ids)), size=n_boot).astype(float)
+    return [round(100 * v, 1) for v in (mean(np.ones(len(ids))), *np.quantile([mean(w) for w in pick], [0.025, 0.975]))]
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ("--pairs", "--matched", "--processed", "--out"):
@@ -192,9 +212,14 @@ def main() -> None:
     out: Dict[str, Any] = {"same_word_elsewhere": same_word_elsewhere(ev, cnt, plain, covered), "money_within_speech": money_within_speech(d)}
     genre, day = ev["genre"].to_numpy(str)[d["event"]], ev["day"].to_numpy(str)[d["event"]]
     diff = (d["listed"] - d["unlisted"]).to_numpy()
-    for name, sel in (("campaign, until 2025-01-19", day < "2025-01-20"), ("presidency", day >= "2025-01-20")):
-        s = sel & (genre == "RALLY")
-        out[f"rallies, {name}"] = {"speeches": int(d["event"][s].nunique()), "words": int(s.sum()), "excess": points(diff[s], d["event"][s])} if s.sum() >= 50 else {"words": int(s.sum())}
+    f, e, rally = d["forecast"].to_numpy(), d["event"].to_numpy(), genre == "RALLY"
+    early, late = rally & (day < "2025-01-20"), rally & (day >= "2025-01-20")
+    for name, s in (("campaign, until 2025-01-19", early), ("presidency", late)):
+        out[f"rallies, {name}"] = {"speeches": int(d["event"][s].nunique()), "words": int(s.sum()), "mean_forecast": round(float(f[s].mean()), 3), "excess": points(diff[s], e[s])}
+        out[f"rallies, {name}"]["by_forecast"] = {f"{k / 5:.1f}-{(k + 1) / 5:.1f}": [int((s & (np.minimum(4, (f * 5).astype(int)) == k)).sum()), points(diff[s & (np.minimum(4, (f * 5).astype(int)) == k)], e[s & (np.minimum(4, (f * 5).astype(int)) == k)])]
+                                                  for k in range(5) if (s & (np.minimum(4, (f * 5).astype(int)) == k)).sum() >= 20}
+    if early.sum() >= 50 and late.sum() >= 50:
+        out["rallies, presidency"]["excess_at_campaign_mix"] = same_mix(diff[late], e[late], f[late], f[early])
     a.out.write_text(json.dumps(out, indent=1))
     for k, v in out.items():
         print(f"{k}: {json.dumps(v)}")

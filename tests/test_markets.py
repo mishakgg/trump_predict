@@ -297,3 +297,13 @@ def test_cross_fit_never_uses_the_speech_it_predicts():
     flipped = d.assign(outcome=np.where(d["event"] == 7, 1 - d["outcome"], d["outcome"]))
     b = cross_fit(flipped, ["p"])
     assert np.isfinite(a).all() and np.allclose(a[d["event"] == 7], b[d["event"] == 7]) and not np.allclose(a, b)
+
+
+def test_same_mix_reweights_to_the_other_period():
+    from slf.markets.mechanism import same_mix
+
+    f = np.r_[np.full(100, 0.1), np.full(100, 0.9)]
+    diff = np.r_[np.full(100, 0.2), np.zeros(100)]  # all of the jump is among words he rarely says
+    e = np.arange(200) % 20
+    assert same_mix(diff, e, f, f)[0] == 10.0
+    assert same_mix(diff, e, f, np.r_[np.full(10, 0.1), np.full(90, 0.9)])[0] == 2.0
