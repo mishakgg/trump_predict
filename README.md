@@ -26,7 +26,8 @@ trump_predict/
 │   ├── 03_rl_context_and_brier.ipynb  # RL context selection & Brier calibration notebook
 │   ├── 04_gemini_comparison.ipynb     # Frontier Gemini/GPT comparison notebook
 │   ├── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
-│   └── 07_media_corpus.ipynb          # Training set v4 from recordings (see docs/media_corpus.md)
+│   ├── 07_media_corpus.ipynb          # Training set v4 from recordings (see docs/media_corpus.md)
+│   └── 08_kaggle_asr.ipynb            # Transcription step of 07 on Kaggle's 2x T4
 ├── src/slf/                           # Clean Python package (`speaker-language-forecasting`)
 │   ├── config.py                      # Model IDs, chronological cutoffs, paths
 │   ├── data/                          # Downloaders (GovInfo DCPD, APP, News, HF), dedup, corpus builders

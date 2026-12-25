@@ -9,6 +9,7 @@
 #   CU_PER_HOUR  rate of the attached GPU (default 2.73, Colab L4)
 #   ASR_MODEL    faster-whisper model (default large-v3)
 #   TAU          override the calibrated voice threshold (only if calibration had too few pairs)
+#   SKIP_ASR=1   transcripts were made elsewhere (notebook 08 on Kaggle): skip step 1, no GPU or HF_TOKEN needed
 set -euo pipefail
 R=$1; STAGE=${2:-all}; P=$R/data/processed; M=$R/data/media; D=$R/data/pilot_v4; C=$R/outputs/checkpoints; E=$R/outputs/eval/v4
 MAX_ASR_CU=${MAX_ASR_CU:-60}; CU_PER_HOUR=${CU_PER_HOUR:-2.73}; ASR_MODEL=${ASR_MODEL:-large-v3}
@@ -18,6 +19,9 @@ quiet() { grep --line-buffered -vE "HTTP Request|kernels-community|Using functio
 say() { echo "=== $(date -u +%H:%M) UTC | $*" | tee -a "$E/progress.log"; }
 adapter() { for a in best_adapter final_adapter; do [ -d "$1/$a" ] && { echo "$1/$a"; return; }; done; echo "missing adapter in $1" >&2; exit 1; }
 if [ "$STAGE" != pilot ]; then
+if [ "${SKIP_ASR:-0}" = 1 ]; then
+  say "SKIP_ASR=1: using the transcripts already in $M/asr ($(find "$M/asr" -name '*.json.gz' | wc -l) files)"
+else
 [ -n "${HF_TOKEN:-}" ] || { echo "HF_TOKEN is not set" >&2; exit 1; }
 
 # 1. Timing run on 3 recordings, then the rest only within the budget
@@ -41,6 +45,7 @@ if python -c "import sys; sys.exit(0 if $PROJ <= $MAX_ASR_CU else 1)"; then
   python -m slf.media.asr --media-dir "$M" --model "$ASR_MODEL" 2>&1 | quiet
 else
   say "over the ASR cap: transcribing nothing more. Raise MAX_ASR_CU or run on Kaggle (docs/media_corpus.md)"
+fi
 fi
 
 # 2. Calibrate against GPO transcripts, identify his voice, build documents
