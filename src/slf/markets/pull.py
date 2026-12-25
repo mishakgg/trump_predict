@@ -159,7 +159,7 @@ def kalshi_series() -> List[Dict[str, Any]]:
     for cat in ("Mentions", "Politics", None):
         r = get_json(f"{KALSHI}/series", {"category": cat} if cat else None) or {}
         for s in r.get("series") or []:
-            if "TRUMP" in s["ticker"].upper() and (_SAY.search(s.get("title", "")) or "MENTION" in s["ticker"] or "SAY" in s["ticker"]):
+            if "TRUMP" in s["ticker"].upper() and (_SAY.search(s.get("title", "")) or re.search(r"MENTION|SAY(?!ED)", s["ticker"])):
                 out[s["ticker"]] = s
     return list(out.values())
 
