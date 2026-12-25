@@ -1,0 +1,61 @@
+{
+  "ref": "9b_sft_v2",
+  "sets": {
+    "val_with_header": {
+      "9b_sft_v2": {
+        "n_docs": 107,
+        "bpb": 0.717137
+      },
+      "27b_sft": {
+        "n_docs": 107,
+        "bpb": 0.678604,
+        "gain_vs_ref": {
+          "mean": 0.036207,
+          "ci_lo": 0.034105,
+          "ci_hi": 0.037889,
+          "n_speeches": 107,
+          "n_states": 107
+        }
+      },
+      "27b_no_sft": {
+        "n_docs": 107,
+        "bpb": 0.893456,
+        "gain_vs_ref": {
+          "mean": -0.210696,
+          "ci_lo": -0.22265,
+          "ci_hi": -0.197971,
+          "n_speeches": 107,
+          "n_states": 107
+        }
+      }
+    },
+    "prospective_with_header": {
+      "9b_sft_v2": {
+        "n_docs": 120,
+        "bpb": 0.734502
+      },
+      "27b_sft": {
+        "n_docs": 120,
+        "bpb": 0.695397,
+        "gain_vs_ref": {
+          "mean": 0.037407,
+          "ci_lo": 0.035911,
+          "ci_hi": 0.038827,
+          "n_speeches": 120,
+          "n_states": 120
+        }
+      },
+      "27b_no_sft": {
+        "n_docs": 120,
+        "bpb": 0.8926,
+        "gain_vs_ref": {
+          "mean": -0.200643,
+          "ci_lo": -0.21334,
+          "ci_hi": -0.188046,
+          "n_speeches": 120,
+          "n_states": 120
+        }
+      }
+    }
+  }
+}
