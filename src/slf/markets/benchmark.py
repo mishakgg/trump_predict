@@ -119,7 +119,8 @@ def main() -> None:
     a = p.parse_args()
     ev = load_events([a.processed / f for f in ("sft_train_v2.jsonl", "sft_val_v2.jsonl", "eval_prospective_v2.jsonl")])
     d = pd.read_parquet(a.matched).reset_index(drop=True)
-    ev.loc[list(titles := public_titles(d)), "title"] = list(titles.values())
+    titles = public_titles(d)
+    ev.loc[list(titles), "title"] = list(titles.values())
     vocab = vocabulary(ev)
     known = {t.key for t in vocab}
     extra_terms = {t.key: t for t in (make_term(w) for w in d["word"].astype(str)) if t.key not in known and t.aliases}
