@@ -24,7 +24,7 @@ import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from slf.baselines.frontier import (
     SYSTEM_PROMPT, FrontierEvaluator, FrontierRequest, build_next_word_prompt, parse_next_word_response,
@@ -212,13 +212,25 @@ def pessimistic_tokens(req: FrontierRequest) -> int:
     return len((req.system_prompt + req.user_prompt).encode("utf-8")) // 3 + 50 + req.max_tokens
 
 
+def cost_function(max_usd: float, price_in: float, price_out: float) -> Callable[[int, int], int]:
+    """Cost of a call: tokens, or millionths of a dollar when there is a dollar cap (prices are per 1M tokens)."""
+    if not max_usd:
+        return lambda i, o: i + o
+    if price_in <= 0 or price_out <= 0:
+        raise SystemExit("--max-usd needs --price-in and --price-out")
+    # Prompts of 1,024 tokens and more can be billed as a cache write, which costs 25% extra
+    return lambda i, o: math.ceil(i * price_in * (1.25 if i >= 1024 else 1.0) + o * price_out)
+
+
 def run_api(args: argparse.Namespace, evaluator: Optional[FrontierEvaluator] = None) -> Dict[str, Any]:
     qs = read_jsonl(args.dir / "questions.jsonl")[: args.limit]
-    ev = evaluator or FrontierEvaluator(args.provider, args.model_id, cache_path=args.dir / f"cache_{args.name}.jsonl", max_retries=3)
-    budget = TokenBudget(args.max_tokens_total)
+    ev = evaluator or FrontierEvaluator(args.provider, args.model_id, cache_path=args.dir / f"cache_{args.name}.jsonl", max_retries=3,
+                                        reasoning_effort=args.reasoning_effort)
+    cost = cost_function(args.max_usd, args.price_in, args.price_out)
+    budget = TokenBudget(int(args.max_usd * 1e6) if args.max_usd else args.max_tokens_total)
     cache = ev.cache_path
     if cache.exists():  # tokens of earlier, interrupted runs count towards the cap
-        budget.used = sum(r["input_tokens"] + r["output_tokens"] for r in read_jsonl(cache))
+        budget.used = sum(cost(r["input_tokens"], r["output_tokens"]) for r in read_jsonl(cache))
     answers: Dict[str, List[str]] = {}
     errors: List[str] = []
     stop = threading.Event()
@@ -226,9 +238,9 @@ def run_api(args: argparse.Namespace, evaluator: Optional[FrontierEvaluator] = N
     def ask(q: Mapping[str, Any]) -> None:
         c = q["matched"]
         req = FrontierRequest("next_word", ev.provider, ev.model, SYSTEM_PROMPT,
-                              build_next_word_prompt(c["header"], c["transcript"]), 0.0, MAX_OUTPUT_TOKENS)
+                              build_next_word_prompt(c["header"], c["transcript"]), 0.0, args.max_output_tokens)
         if not ev.cache.has(req.cache_key()):
-            need = pessimistic_tokens(req)
+            need = cost(pessimistic_tokens(req) - req.max_tokens, req.max_tokens)
             if stop.is_set() or not budget.reserve(need):
                 stop.set()
                 return
@@ -240,7 +252,7 @@ def run_api(args: argparse.Namespace, evaluator: Optional[FrontierEvaluator] = N
                 if len(errors) >= 5:
                     stop.set()
                 return
-            budget.settle(need, r.input_tokens + r.output_tokens)
+            budget.settle(need, cost(r.input_tokens, r.output_tokens))
         else:
             r = ev.cache.get(req.cache_key())
         answers[q["qid"]] = parse_next_word_response(r.raw_text)
@@ -249,6 +261,11 @@ def run_api(args: argparse.Namespace, evaluator: Optional[FrontierEvaluator] = N
         list(ex.map(ask, qs))
     write_jsonl(args.dir / f"answers_{args.name}.jsonl", [{"qid": q["qid"], "top5": answers[q["qid"]]} for q in qs if q["qid"] in answers])
     out = {"model": ev.model, "answered": len(answers), "asked": len(qs), "tokens_used": budget.used, "cap": budget.cap, "errors": errors}
+    if args.max_usd:
+        rows = read_jsonl(cache) if cache.exists() else []
+        out |= {"tokens_used": sum(r["input_tokens"] + r["output_tokens"] for r in rows), "output_tokens": sum(r["output_tokens"] for r in rows),
+                "usd_used": round(budget.used / 1e6, 4), "cap": args.max_usd, "reasoning_effort": args.reasoning_effort}
+    out["empty_answers"] = sum(not a for a in answers.values())  # scored as wrong
     (args.dir / f"usage_{args.name}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     logger.info("%s", json.dumps(out))
     if not answers:
@@ -271,13 +288,16 @@ def run_ngram(args: argparse.Namespace) -> None:
     write_jsonl(args.dir / "answers_ngram.jsonl", rows)
 
 
-def make_report(directory: Path, ref: str) -> Dict[str, Any]:
-    qs = {q["qid"]: q for q in read_jsonl(directory / "questions.jsonl")}
+def make_report(directory: Path, ref: str, after: Optional[str] = None) -> Dict[str, Any]:
+    """`after` keeps speeches from that date on, for models whose training data reaches into the test period."""
+    qs = {q["qid"]: q for q in read_jsonl(directory / "questions.jsonl") if not after or q["speech_date"][:10] >= after}
     arms = {p.stem[len("answers_") :]: {r["qid"]: r["top5"] for r in read_jsonl(p)} for p in sorted(directory.glob("answers_*.jsonl"))}
     hit = lambda arm, q, k: float(qs[q]["target"] in [normalize_word(w) for w in arms[arm][q][:k]])
     out: Dict[str, Any] = {"ref": ref, "n_questions": len(qs), "arms": {}}
     for arm, ans in arms.items():
         ids = [q for q in qs if q in ans]
+        if not ids:
+            continue
         row: Dict[str, Any] = {"n": len(ids), "top1": sum(hit(arm, q, 1) for q in ids) / len(ids), "top5": sum(hit(arm, q, 5) for q in ids) / len(ids)}
         common = [q for q in ids if q in arms.get(ref, {})]
         if arm != ref and common:
@@ -288,7 +308,7 @@ def make_report(directory: Path, ref: str) -> Dict[str, Any]:
                 row["common"][f"ref_minus_arm_top{k}"] = speech_cluster_bootstrap_ci(
                     [qs[q]["doc_id"] for q in common], [hit(ref, q, k) - hit(arm, q, k) for q in common])
         out["arms"][arm] = row
-    (directory / "report.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    (directory / (f"report_after_{after}.json" if after else "report.json")).write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"{'model':<18}{'n':>6}{'top1':>8}{'top5':>8}   {ref} minus model on the same questions, top1 [95% CI]")
     for arm, r in sorted(out["arms"].items(), key=lambda kv: -kv[1]["top1"]):
         g = r.get("common", {}).get("ref_minus_arm_top1")
@@ -314,6 +334,12 @@ def main() -> None:
     p.add_argument("--context", choices=["matched", "full"], default="matched")
     p.add_argument("--provider", default="openai")
     p.add_argument("--max-tokens-total", type=int, default=0, help="api: hard cap on input + output tokens")
+    p.add_argument("--max-usd", type=float, default=0.0, help="api: hard cap in dollars, used instead of --max-tokens-total")
+    p.add_argument("--price-in", type=float, default=0.0, help="dollars per 1M input tokens")
+    p.add_argument("--price-out", type=float, default=0.0, help="dollars per 1M output tokens, reasoning included")
+    p.add_argument("--reasoning-effort", help="api: for models that always reason, e.g. low")
+    p.add_argument("--max-output-tokens", type=int, default=MAX_OUTPUT_TOKENS)
+    p.add_argument("--after", help="report: only speeches from this date on (YYYY-MM-DD)")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--ref", default="27b_sft")
     args = p.parse_args()
@@ -325,7 +351,7 @@ def main() -> None:
         logger.info("%d questions, %d speeches, %s to %s, sha256 %s", len(qs), len({q["doc_id"] for q in qs}),
                     min(q["speech_date"] for q in qs), max(q["speech_date"] for q in qs), hashlib.sha256(path.read_bytes()).hexdigest()[:16])
     elif args.command == "report":
-        make_report(args.dir, args.ref)
+        make_report(args.dir, args.ref, args.after)
     else:
         {"local": run_local, "api": run_api, "ngram": run_ngram}[args.command](args)
 

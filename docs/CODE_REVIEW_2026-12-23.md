@@ -161,6 +161,22 @@ The 40-doc protocol does not truncate headers and is unaffected.
 | O22 | News conferences without an opening speaker label start as `TRUMP`. | `data/build_v2_corpus.py` | Ran (few docs) | Default to `OTHER`, as for interviews |
 | O23 | On resume, history and elapsed time restart and RNG state is not restored. The reported runs were not resumed. | `training/sft_lora.py` | Read | Restore all three |
 
+## Next-word benchmark against GPT-5.4 (2026-12-25)
+
+1,000 fixed questions from 298 speeches, 2026-03-03 to 2026-10-25. Every model sees the same context: the
+event header, the 5 newest posts and the last 1,500 characters. Whole-word scoring, 95% CI by speech.
+
+| Model | Questions | Top-1 | Top-5 | 9B SFT minus model, top-1, same questions |
+|---|---|---|---|---|
+| 9B SFT | 1,000 | 46.8% | 73.2% | reference |
+| GPT-5.4 | 280 | 38.2% | 60.4% | +7.5 points [+2.1, +12.9] |
+| GPT-5.4-mini | 1,000 | 30.2% | 53.3% | +16.6 points [+13.6, +19.5] |
+| n-gram | 1,000 | 22.6% | 41.2% | +24.2 points [+21.1, +27.5] |
+
+GPT-5.4 stopped at its 250,000-token cap (247,890 used); mini used 886,839. This replaces the old
+24-question comparison. Limits: GPT-5.4 is not the newest model and ran without reasoning, the untuned 9B was
+not asked these questions, and the 27B still needs an A100 or G4. Files: `outputs/eval/frontier_v2` on Drive.
+
 ## Claims to soften in the README and progress log
 
 All figures are from `results/`.
