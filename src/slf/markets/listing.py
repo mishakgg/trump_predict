@@ -52,15 +52,17 @@ def vocabulary(events: pd.DataFrame, min_docs: int = 12, max_bigrams: int = 1500
     return [Term(w, [w]) for w in words]
 
 
-def candidate_table(h: History, at: np.ndarray, min_prior: int = 3, window: int = 200) -> pd.DataFrame:
-    """All (event, term) pairs that could have been listed: used in the last 200 appearances, or named in the title."""
-    parts = []
+def candidate_table(h: History, at: np.ndarray, min_prior: int = 3, window: int = 200, keep: float = 1.0, seed: int = 0) -> pd.DataFrame:
+    """All (event, term) pairs that could have been listed: used in the last 200 appearances, or named in the title.
+
+    `keep` below 1 returns a random share of them."""
+    parts, rng = [], np.random.default_rng(seed)
     for k, t in enumerate(h.terms):
         said = h.said(t)
         cs = np.concatenate([[0.0], np.cumsum(said)])
         hi = h.start[at]
         ok = (cs[hi] - cs[np.maximum(0, hi - window)] >= min_prior) | (h.title_counts.of(t.forms)[at] > 0)
-        sel = at[ok]
+        sel = at[ok & (rng.random(len(at)) < keep)] if keep < 1 else at[ok]
         if len(sel):
             x = h.features(t, sel)
             parts.append(pd.DataFrame(x, columns=FEATURES).assign(event=sel, term=k, y=said[sel]))

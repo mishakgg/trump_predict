@@ -259,3 +259,9 @@ def test_money_slope_is_measured_within_speeches():
     d = pd.DataFrame({"event": e, "volume": 10 ** (money + speech), "forecast": rng.random(2000), "unlisted": 0.0, "listed": 0.05 * money + 0.5 * speech + rng.normal(0, 0.1, 2000)})
     lo, hi = money_within_speech(d, 300)["points_per_tenfold_money"][1:]
     assert 4 < lo < 5 < hi < 6
+
+
+@pytest.mark.parametrize("quote, want", [({"close_dollars": "0.4200", "close": 42}, 0.42), ({"close": 42}, 0.42), ({"close": 1}, 0.01), ({"close": "0.4200"}, 0.42), ({"close": "1.0000"}, 1.0),
+                                         ({"close": None}, None), (None, None)])
+def test_kalshi_quotes_are_dollars_from_either_address(quote, want):
+    assert pull._dollars(quote) == (None if want is None else pytest.approx(want))
