@@ -100,8 +100,8 @@ def download_all(out_dir: Path, tiers: List[int], max_hours: Optional[float] = N
             if youtube_blocked and r["kind"] == "youtube":
                 continue
             dst = audio_path(out_dir, mid)
-            if mid in done and dst.exists():
-                stats["skipped_existing"] += 1
+            if (mid in done and dst.exists()) or (out_dir / "asr" / mid[:2] / f"{mid}.json.gz").exists():
+                stats["skipped_existing"] += 1  # already downloaded, or already transcribed
                 continue
             if max_hours is not None and got_hours >= max_hours:
                 break

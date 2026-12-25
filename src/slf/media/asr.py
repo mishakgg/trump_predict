@@ -135,7 +135,11 @@ class Transcriber:
 
 
 def run(media_dir: Path, shard: int = 0, num_shards: int = 1, model: str = "large-v3", batch_size: int = 16,
-        limit: Optional[int] = None, only: Optional[List[str]] = None) -> Dict[str, Any]:
+        limit: Optional[int] = None, only: Optional[List[str]] = None,
+        deadline_minutes: Optional[float] = None) -> Dict[str, Any]:
+    """Transcribe this shard's recordings. With `deadline_minutes`, no new file starts after that much
+    wall time minus 1.5x the longest file so far, so a time-limited session (Kaggle: 12 h) ends cleanly."""
+    t_start = time.perf_counter()
     rows = [r for r in _read_jsonl(media_dir / "downloads.jsonl") if r.get("status") == "ok"]
     mids = sorted({r["media_id"] for r in rows})
     if only:
@@ -148,8 +152,16 @@ def run(media_dir: Path, shard: int = 0, num_shards: int = 1, model: str = "larg
     if not todo:
         return {"done": 0}
     tr = Transcriber(model=model, batch_size=batch_size)
-    done, audio_s, wall = 0, 0.0, 0.0
+    done, audio_s, wall, longest = 0, 0.0, 0.0, 0.0
+    stopped_early = False
     for mid in todo:
+        if deadline_minutes is not None:
+            left = deadline_minutes * 60 - (time.perf_counter() - t_start)
+            if left < 1.5 * longest + 60:
+                stopped_early = True
+                logger.info("Deadline: stopping with %.0f min left; %d files left for the next run", left / 60,
+                            len(todo) - done)
+                break
         try:
             t0 = time.perf_counter()
             res = tr(audio_path(media_dir, mid))
@@ -157,11 +169,13 @@ def run(media_dir: Path, shard: int = 0, num_shards: int = 1, model: str = "larg
             write_json_gz(asr_path(media_dir, mid), res)
             dt_ = time.perf_counter() - t0
             done, audio_s, wall = done + 1, audio_s + res["duration_s"], wall + dt_
+            longest = max(longest, dt_)
             logger.info("%s: %.0f min audio in %.0f s (%.0fx realtime)", mid, res["duration_s"] / 60, dt_,
                         res["duration_s"] / max(dt_, 1e-6))
         except Exception as e:  # one bad file must not stop a long GPU run
             logger.warning("Failed %s: %s", mid, e)
-    return {"done": done, "audio_hours": round(audio_s / 3600, 2), "realtime_factor": round(audio_s / max(wall, 1e-6), 1)}
+    return {"done": done, "left": len(todo) - done, "stopped_early": stopped_early,
+            "audio_hours": round(audio_s / 3600, 2), "realtime_factor": round(audio_s / max(wall, 1e-6), 1)}
 
 
 def main() -> None:
@@ -174,8 +188,10 @@ def main() -> None:
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--limit", type=int, default=None, help="Transcribe at most this many (timing runs)")
     p.add_argument("--only", nargs="+", default=None)
+    p.add_argument("--deadline-minutes", type=float, default=None, help="Start no new file after this (Kaggle: ~690)")
     a = p.parse_args()
-    print(json.dumps(run(a.media_dir, a.shard, a.num_shards, a.model, a.batch_size, a.limit, a.only), indent=2))
+    print(json.dumps(run(a.media_dir, a.shard, a.num_shards, a.model, a.batch_size, a.limit, a.only,
+                         a.deadline_minutes), indent=2))
 
 
 if __name__ == "__main__":
