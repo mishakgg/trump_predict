@@ -92,6 +92,19 @@ also holds every speech from before the test speech's day. Weights were fitted o
   since training.
 - Not a leak: no test speech shares more than 3% of its 12-word phrases with any single earlier speech. The closest pairs
   are campaign rallies a few days apart.
-- Live memory assumes that yesterday's transcript is available today. Official transcripts take about two months, so real
-  use needs a faster source.
 - The gain is 0.9% of the loss. It has not been tested on word forecasts.
+
+### It still works when transcripts come late
+
+Live memory above assumes that yesterday's transcript is available today. Official ones take about two months.
+
+| Transcripts arrive | 27B + memory | 27B + 9B + memory |
+|---|---|---|
+| the next day | +0.0027 [0.0019, 0.0036] | +0.0065 [0.0057, 0.0073] |
+| after 7 days | +0.0021 [0.0016, 0.0027] | +0.0059 [0.0054, 0.0065] |
+| after 30 days | +0.0015 [0.0012, 0.0017] | +0.0054 [0.0050, 0.0057] |
+| after 60 days | +0.0011 [0.0009, 0.0013] | +0.0051 [0.0048, 0.0054] |
+
+With official transcripts alone the combination keeps about four fifths of its gain, most of it from adding the 9B. Fast
+transcripts matter most at rallies, where he repeats himself: with next-day memory the combination gains +0.0120
+[0.0105, 0.0131] on 19 rallies, against +0.0054 [0.0050, 0.0058] on 86 sets of remarks.

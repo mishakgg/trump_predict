@@ -66,7 +66,11 @@ before (112 events, 3,247 words; points, 95% intervals over events).
 
 Word for word, guests show at least as large a jump as he does. Elkobi and Karell expect reporters to pick up listed words,
 so reporters cannot decide between the stories; guests and officials can. They are not only echoing him: counting only
-mentions made before his first one, their jump is still +1.0 [0.5, 1.4].
+mentions made before his first one, their jump is still +1.0 [0.5, 1.4]. By that count he is ahead of them (his mentions
+before their first one: +1.8 [1.4, 2.2]; difference +0.8 [0.1, 1.4]). He usually opens the event and speaks longest, which
+favours him there, so we do not read this as an effect of betting, but it is the one number that points that way.
+
+![Who says the listed words](../results/figures/04_who_says_listed_words.png)
 
 ### Other predictions of the betting story fail as well
 
