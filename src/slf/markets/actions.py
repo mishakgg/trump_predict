@@ -175,7 +175,7 @@ def main():
     q["x"], q["days_left"] = logit(q["price"]), np.log1p((q["deadline"] - q["t"]) / 86400)
     print("texts", len(texts), "last", pd.Timestamp(last, unit="s"), flush=True)
 
-    res = {"his_actions": {}, "by_kind": {}, "words_alone": {}, "by_year": {}, "by_answers": {}}
+    res = {"his_actions": {}, "by_kind": {}, "words_alone": {}, "by_year": {}, "by_answers": {}, "by_volume": {}}
     for name in MOMENTS:
         s = q[(q["moment"] == name)].reset_index(drop=True)
         own = s[s["kind"].isin(HIS)].reset_index(drop=True)
@@ -185,6 +185,8 @@ def main():
         res["by_kind"][name] = {k: report(g) for k, g in s.groupby("kind") if len(g) >= 40}
         res["by_year"][name] = {str(y): report(g) for y, g in own.groupby("year") if len(g) >= 40}
         res["by_answers"][name] = {"one yes-or-no question": report(own[own["answers"] == 1]), "several answers": report(own[own["answers"] > 1])}
+        size = pd.cut(own["volume"], [0, 1e4, 1e5, np.inf], labels=["under $10k traded", "$10k to $100k", "over $100k"])
+        res["by_volume"][name] = {f"{a} / {v}": report(g) for a, part in (("one", own["answers"] == 1), ("several", own["answers"] > 1)) for v, g in own[part].groupby(size[part], observed=True) if len(g) >= 40}
         third = own["surge"].rank(pct=True)
         res["words_alone"][name] = {k: {"contracts": int(m.sum()), "mean_price": round(float(own.loc[m, "price"].mean()), 3), "happened": round(float(own.loc[m, "outcome"].mean()), 3), "price_minus_outcome": interval((own["price"] - own["outcome"])[m].to_numpy(), own["event"][m].to_numpy())}
                                     for k, m in (("talks about it less than usual", third <= 1 / 3), ("about the same", (third > 1 / 3) & (third <= 2 / 3)), ("more than usual", third > 2 / 3))}
@@ -194,11 +196,11 @@ def main():
         print(name, json.dumps(res["his_actions"][name]))
         for k, v in res["words_alone"][name].items():
             print("   ", k, v)
-    for part in ("by_year", "by_answers", "by_kind"):
+    for part in ("by_volume", "by_year", "by_answers", "by_kind"):
         for name in MOMENTS:
             for k, v in res[part][name].items():
                 w = v.get("recalibrated", {}).get("gain_over_price")
-                print(name, "|", k, v["contracts"], v["events"], "price", v["mean_price"], "happened", v["happened"], v["price_minus_outcome"], "gain", w)
+                print(name, "|", k, v["contracts"], v["events"], "price", v["mean_price"], "happened", v["happened"], v["price_minus_outcome"], "gain", w, "| open", (v.get("open_questions") or {}).get("contracts"), (v.get("open_questions") or {}).get("price_minus_outcome"))
 
 
 if __name__ == "__main__":
