@@ -49,3 +49,24 @@ def test_same_events_swaps_roles_and_keeps_short_turns_as_context(tmp_path):
     (got,) = same_events(f)
     assert [t["speaker"] for t in got["turns"]] == ["OTHER", "TRUMP", "OTHER"] and got["trump_text"] == long
     assert "<NO_RECENT_POSTS>" in got["context_header"]
+
+
+def test_another_presidents_transcript_is_read_like_trumps(tmp_path):
+    import pandas as pd
+
+    from slf.data.clean_dedup import load_govinfo_dcpd
+    from slf.data.download import parse_dcpd_html
+    from slf.data.other_speakers import record
+
+    body = "We are going to finish the job for working families. " * 60
+    lines = ["Administration of Joseph R. Biden, Jr., 2023", "Remarks on the Economy in Milwaukee, Wisconsin", "February 8, 2023", f"The President. Hello, Milwaukee! {body}",
+             "Audience members. Four more years!", f"The President. Thank you. {body}", "NOTE: The President spoke at 1:15 p.m. at the plant.", "Categories: Addresses and Remarks : Economy.",
+             "Locations: Milwaukee, WI.", "DCPD Number: DCPD202300123."]
+    page = ("<html><body>" + "".join(f"<p>{x}</p>" for x in lines) + "</body></html>").encode()
+    assert parse_dcpd_html("DCPD-202300123", page, "u") is None  # the Trump corpus must not pick it up
+    doc = parse_dcpd_html("DCPD-202300123", page, "u", "Joseph R. Biden")
+    pd.DataFrame([doc]).to_parquet(tmp_path / "b.parquet")
+    (row,), _ = load_govinfo_dcpd(tmp_path / "b.parquet", min_trump_words=300)
+    r = record(row, "biden")
+    assert [t["speaker"] for t in r["turns"]] == ["TRUMP", "OTHER", "TRUMP"] and r["speech_date"] == "2023-02-08"
+    assert "Biden" not in r["context_header"] and "Trump" not in r["context_header"].replace("TRUMP", "")
