@@ -42,8 +42,9 @@ Within one speech, listed words are said 12.5 points [11.0, 14.1] more often tha
 Two results do not fit the simple story, and stay open:
 
 - Rallies show no excess during the 2024 campaign (-1.5 [-5.1, 2.0], 37 speeches) and a clear one during the presidency
-  (+11.3 [8.4, 14.3], 32 speeches). That could mean that he or his staff learned about the markets, or that the people
-  who write the lists got better at it.
+  (+11.3 [8.4, 14.3], 32 speeches). The mix of likely and unlikely words does not explain it: at the campaign's mix of
+  forecasts the presidency still shows +10.2 [6.4, 14.1]. It could mean that he or his staff learned about the markets, or
+  that the people who write the lists got better at it.
 - Listed words are chosen by people who know more about the event than our forecast does. The 12.5 points are therefore an
   upper limit for any effect of betting, not an estimate of it.
 
