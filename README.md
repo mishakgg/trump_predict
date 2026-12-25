@@ -36,7 +36,7 @@ trump_predict/
 │   (also src/slf/bridge/: gated context encoder, gate credits, search agent)
 ├── tests/                             # Automated CPU unit tests (44 tests — leakage guards, metrics, RL math, post-Stage-4 modules)
 ├── models/                            # SFT-trained LoRA adapter weights (tracked via Git LFS)
-│   ├── sft_qwen35_27b_v3/             # Full 1-epoch Qwen3.5-27B SFT, the best model (config/history; weights still to be uploaded)
+│   ├── sft_qwen35_27b_v3/             # Full 1-epoch Qwen3.5-27B SFT, the best model (best_adapter + config/history)
 │   ├── sft_qwen35_9b_base_v2/         # Full 1-epoch Qwen3.5-9B-Base v2 SFT (best_adapter + config/history)
 │   ├── sft_qwen35_4b_v1/              # Full 1-epoch Qwen3.5-4B v1 SFT (final_adapter + config/history)
 │   └── sft_qwen35_4b_base_v2_pilot/   # 20%-data Qwen3.5-4B-Base v2 pilot (final_adapter + config/history)
