@@ -13,19 +13,30 @@ this as an effect of the betting. This page tests that reading, then compares ou
 
 ## 1. The effect is real as a pattern
 
-Listed word against a control form that does not settle the contract (*tariff* / *tariffed*), covered speech against 14
-earlier periods, in percentage points with 95% intervals that resample speeches:
+Change from 14 earlier periods to the covered speech, listed word against a control word, in percentage points with 95%
+intervals that resample speeches. The two controls are the paper's: another form of the word that does not settle the
+contract (*tariff* / *tariffed*), and the word BERT finds most likely in the same sentences.
 
-| | words | change against control | also against other speeches of the day |
-|---|---|---|---|
-| All listings | 883 | +17.8 [13.1, 22.1] | +23.6 [17.5, 29.6] |
-| First listing of each word | 220 | +25.2 [16.1, 33.7] | +31.6 [19.6, 44.9] |
-| Unlisted words picked by our listing rule, same speeches | 1,995 | +1.9 [-0.5, 4.2] | +4.7 [0.8, 8.4] |
-| Words picked by the rule in 2017-2020, before such markets | 3,606 | +0.6 [-0.9, 2.2] | +2.6 [0.4, 4.7] |
+| | other form | similar word (BERT) |
+|---|---|---|
+| All listings | +17.8 [13.1, 22.1] (883 words) | +9.2 [7.5, 11.0] (6,824) |
+| First listing of each word | +25.2 [16.1, 33.7] (220) | +17.1 [14.1, 20.1] (1,658) |
+| Unlisted words picked by our listing rule, same speeches | +1.1 [-1.3, 3.5] (2,002) | -1.2 [-2.5, 0.2] (6,989) |
+| Words picked by the rule in 2017-2020, before such markets | -0.8 [-2.5, 0.7] (3,467) | -1.7 [-2.9, -0.5] (9,881) |
 
-The paper reports +27.1 for its other-form control, so this replicates. The rule (AUC 0.90 on held-out speeches, using only
-what was known before the speech) does **not** reproduce the jump in years without markets. Our first guess, that choosing
-timely words explains the effect by itself, is not supported by this test.
+Also set against his other speeches of the same day:
+
+| | other form | similar word (BERT) |
+|---|---|---|
+| All listings | +23.6 [17.5, 29.6] | +9.5 [6.9, 12.0] |
+| First listing of each word | +31.6 [19.6, 44.9] | +16.1 [10.8, 21.4] |
+| Unlisted words picked by our listing rule, same speeches | +3.9 [0.0, 7.6] | +1.6 [-0.5, 3.8] |
+| Words picked by the rule in 2017-2020, before such markets | +2.4 [0.0, 4.5] | +0.1 [-1.4, 1.6] |
+
+The paper reports +25.7 and +27.1 with the other form and +14.0 and +13.1 with the similar word, so both results
+replicate. The rule (AUC 0.90 on held-out speeches, using only what was known before the speech) does **not** reproduce the
+jump in years without markets, with either control. The draw of 2017-2020 words matters little: five draws give -0.8 to
++1.9 with the other form. Our first guess, that choosing timely words explains the effect by itself, is not supported.
 
 Within one speech, listed words are said 12.5 points [11.0, 14.1] more often than unlisted words with the same forecast
 (50.6% against 38.2%; 6,721 words, 229 speeches). In the day's other speeches the same words show +1.0 [-0.5, 2.4].
