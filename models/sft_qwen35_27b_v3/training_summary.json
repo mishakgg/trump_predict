@@ -1,0 +1,19 @@
+{
+  "model_key": "27b",
+  "model_id": "Qwen/Qwen3.5-27B",
+  "task": "speech_sft",
+  "precision": "bf16",
+  "global_steps": 452,
+  "elapsed_hours": 9.4143,
+  "estimated_colab_cus": 89.44,
+  "peak_vram_gb": 63.43,
+  "best_val_loss": 1.94208,
+  "final_val": {
+    "val_loss": 1.94192,
+    "val_ppl": 6.9721,
+    "val_bpb": 0.67019,
+    "val_supervised_tokens": 354059,
+    "val_supervised_bytes": 1480070
+  },
+  "final_adapter_dir": "/content/drive/MyDrive/speaker-language-forecasting/outputs/checkpoints/v3_sft_qwen35_27b/final_adapter"
+}
