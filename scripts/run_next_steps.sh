@@ -40,7 +40,12 @@ stage "1 report" "${B[@]}" report --dir "$Q" --ref "$REF"
   python -m slf.eval.eval_slice_head_to_head --model 27b --adapter-dir "$A27" --root "$R" --skip-base
 
 # --- 2. Gated context encoder (stops by itself before RL if the encoder does not help) -----------
-stage "2 gated context encoder" python -m slf.bridge.run_pilot --root "$R"
+# Once the gate has failed there is nothing left to run: credits for a context without effect are noise.
+if grep -q '"gate_passed": false' "$R/outputs/bridge_pilot/eval.json" 2>/dev/null; then
+  say "2 gated context encoder: already evaluated, gate failed, skipped"
+else
+  stage "2 gated context encoder" python -m slf.bridge.run_pilot --root "$R"
+fi
 
 # --- 3. Term forecasting: supervised, 6,000 examples instead of 480, larger held-out sets --------
 ! big || grep -q '"last+rates"' "$K/bce_summary.json" 2>/dev/null || stage "3 term forecasting with the 27B" \

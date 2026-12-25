@@ -46,7 +46,8 @@ def test_split_words_are_joined_and_spellings_merged() -> None:
 
 
 def _args(tmp_path, **kw):
-    d = dict(dir=tmp_path, limit=None, provider="openai", model_id="m", name="m", max_tokens_total=0, workers=4)
+    d = dict(dir=tmp_path, limit=None, provider="openai", model_id="m", name="m", max_tokens_total=0, workers=4,
+             max_usd=0.0, price_in=0.0, price_out=0.0, reasoning_effort=None, max_output_tokens=fb.MAX_OUTPUT_TOKENS)
     return argparse.Namespace(**{**d, **kw})
 
 
@@ -64,6 +65,40 @@ def test_api_never_passes_the_cap_and_resumes_from_cache(tmp_path) -> None:
     n = len(calls)
     two = fb.run_api(_args(tmp_path, max_tokens_total=8000), ev())
     assert two["tokens_used"] <= 8000 and len(calls) - n <= 1 and two["answered"] >= one["answered"]
+
+
+def test_dollar_cap_holds_even_when_every_call_uses_all_its_output(tmp_path) -> None:
+    fb.write_jsonl(tmp_path / "questions.jsonl", fb.build_questions([_speech(i) for i in range(6)], 40))
+    spent = []
+
+    def fake(req):
+        i, o = fb.pessimistic_tokens(req) - req.max_tokens, req.max_tokens
+        spent.append((i * 2 + o * 10) / 1e6)
+        return json.dumps({"top5": ["alpha"]}), i, o
+
+    kw = dict(max_usd=0.1, price_in=2.0, price_out=10.0, max_output_tokens=1000)
+    ev = lambda: FrontierEvaluator("openai", "m", cache_path=tmp_path / "cache_m.jsonl", provider_fn=fake, reasoning_effort="low")
+    one = fb.run_api(_args(tmp_path, **kw), ev())
+    assert 0 < one["answered"] < 40 and sum(spent) <= 0.1 and sum(spent) <= one["usd_used"] + 1e-4 and one["usd_used"] <= 0.1
+    fb.run_api(_args(tmp_path, **kw), ev())
+    assert sum(spent) <= 0.1  # a rerun does not get a new budget
+    with pytest.raises(SystemExit):
+        fb.run_api(_args(tmp_path, max_usd=1.0), ev())
+
+
+def test_reasoning_models_get_effort_and_no_temperature(tmp_path) -> None:
+    from types import SimpleNamespace as N
+    seen = {}
+
+    def create(**kw):
+        seen.update(kw)
+        return N(choices=[N(message=N(content="{}"))], usage=N(prompt_tokens=1, completion_tokens=1))
+
+    pytest.importorskip("openai")
+    ev = FrontierEvaluator("openai", "gpt-6.2-sol", cache_path=tmp_path / "c.jsonl", reasoning_effort="low")
+    ev._client, ev._get_api_key = N(chat=N(completions=N(create=create))), lambda: "x"
+    ev._call_live_provider(fb.FrontierRequest("next_word", "openai", "gpt-6.2-sol", "s", "u", 0.0, 1000))
+    assert seen["reasoning_effort"] == "low" and seen["max_completion_tokens"] == 1000 and "temperature" not in seen and "max_tokens" not in seen
 
 
 def test_api_errors_hide_the_key_and_stop(tmp_path) -> None:
