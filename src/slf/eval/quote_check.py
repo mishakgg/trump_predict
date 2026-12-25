@@ -6,6 +6,9 @@ The folders come from `slf.eval.token_losses score`, once with the untuned model
 passage is how many bits per token the tuning saved on it. The untuned model takes out how predictable the text is anyway,
 so a cliche does not count as Trump and an odd phrase does not count against him.
 
+With `--style-trump` and `--style-others`, `style` is a letter-pattern classifier trained on earlier speeches, and `both` is the
+mean of the two scores. How hard a rival `style` is depends on who is in `--style-others`: Biden, or the people at his events.
+
 The same numbers answer a second question: how much of the gain from tuning is about Trump, and how much is about reading
 transcripts of presidents in general (`saved_bits_per_byte`: the gain on Trump against the gain on others).
 """
@@ -116,7 +119,7 @@ def main() -> None:
     print("bits per byte that tuning saved:")
     for k, v in res["saved_bits_per_byte"].items():
         print(f"  {k:<14}{v['saved'][0]:+.4f} [{v['saved'][1]:+.4f}, {v['saved'][2]:+.4f}]  {v['speeches']} speeches")
-    keys = ["saved", "tuned"] + (["style"] if a.style_trump and a.style_others else [])
+    keys = ["saved", "tuned"] + (["style", "both"] if a.style_trump and a.style_others else [])
     for n in LENGTHS:
         rng = np.random.default_rng(0)
         ps = {k: [x for d in v for x in passages(d, n, a.per_doc, rng)] for k, v in sets.items()}
@@ -124,6 +127,11 @@ def main() -> None:
             words = max(8, int(n * 0.8))
             train = [(t, 1) for t in text_pieces(a.style_trump, words, 4000)] + [(t, 0) for t in text_pieces(a.style_others, words, 4000)]
             style_baseline(train, ps)
+            for k in ("saved", "style"):  # both scores on one scale, then their mean; no labels are used
+                v = np.array([p[k] for q in ps.values() for p in q])
+                for q in ps.values():
+                    for p in q:
+                        p["both"] = p.get("both", 0.0) + (p[k] - v.mean()) / v.std() / 2
         res["auc"][n] = {}
         for k in sets:
             if k != "trump" and len(ps[k]) >= 50:

@@ -85,3 +85,17 @@ def test_combine_uses_validation_speeches_for_weights_and_others_for_scores():
     r2 = combine(broken, {d for d in docs if d[0] == "v"}, {})
     assert r2["arms"]["all models"]["weights"] == r["arms"]["all models"]["weights"]
     assert r2["arms"]["a"]["bits_per_byte"][0] == pytest.approx(r["arms"]["a"]["bits_per_byte"][0] + 400 / 1600, abs=1e-4)
+
+
+def test_late_transcripts_leave_out_recent_speeches(monkeypatch, tmp_path):
+    from slf.eval import token_losses, token_mix
+
+    phrase = list(range(100, 130))
+    rows = [{"doc_id": "train", "speech_date": "2025-01-01", "ids": [1, 2, 3]}, {"doc_id": "recent", "speech_date": "2026-05-30", "ids": phrase}]
+    monkeypatch.setattr(token_losses, "load_speeches", lambda path: [r for r in rows if (r["doc_id"] == "train") == (path == "a")])
+    monkeypatch.setattr(token_losses, "trump_tokens", lambda tok, r: {"ids": r["ids"], "at": np.arange(len(r["ids"])), "turn": np.zeros(len(r["ids"]), int)})
+    docs = {"t": {"ids": np.array(phrase), "turn": np.zeros(30, int), "day": "2026-06-01"}}
+    m = token_mix.build_memories(None, ["a", "b"], 1, docs, late=[2, 7])
+    assert set(m) == {"frozen memory", "live memory", "live memory, 2 days late", "live memory, 7 days late"}
+    last = {k: v["t"][0][-1] for k, v in m.items()}
+    assert last["live memory"] == last["live memory, 2 days late"] > 0.4 and last["live memory, 7 days late"] == last["frozen memory"] < 0.01

@@ -6,7 +6,8 @@ A mixture of probabilities needs only the probability each model gave to the tok
 Two sources can join the models:
   phrase memory   how often this token followed the same last 1-16 tokens in Trump's earlier speeches. "frozen" memory
                   holds the training speeches only; "live" memory also holds every speech from before the test speech's
-                  day, which is what a deployed system would have without any retraining.
+                  day, which is what a deployed system would have without any retraining. `--late 7 60` adds live memories
+                  whose transcripts arrive that many days after the speech: official ones take about two months.
 Mixture weights depend only on how long the match in memory is. They are fitted on validation speeches and never on the
 test speeches.
 """
@@ -142,6 +143,7 @@ def combine(models: Mapping[str, Mapping[str, Dict[str, Any]]], val_ids: set, me
         arms.update({f"{n} + {m}": ([n, m], m) for n in names})
         if len(names) > 1:
             arms[f"all models + {m}"] = ([*names, m], m)
+    genre = np.array([models[names[0]][d]["genre"] for d in test])
     bits, res = {}, {"validation_speeches": len(val), "test_speeches": len(test), "test_tokens": int(len(owner)), "arms": {}}
     for arm, (keys, m) in arms.items():
         n_b = len(ORDERS) + 1
@@ -157,12 +159,15 @@ def combine(models: Mapping[str, Mapping[str, Dict[str, Any]]], val_ids: set, me
     res["best_single_model"] = best
     for arm in arms:
         if arm != best:
-            res["arms"][arm]["gain_over_best_model"] = speech_ci(bits[best] - bits[arm], size)
+            gain = bits[best] - bits[arm]
+            res["arms"][arm]["gain_over_best_model"] = speech_ci(gain, size)
+            res["arms"][arm]["gain_by_type"] = {g: [int((genre == g).sum()), *speech_ci(gain[genre == g], size[genre == g])] for g in sorted(set(genre)) if (genre == g).sum() >= 10}
     return res
 
 
-def build_memories(tok: Any, paths: Sequence[Path], n_frozen: int, docs: Mapping[str, Dict[str, Any]]) -> Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]]:
-    """Frozen memory from the first `n_frozen` files; live memory adds speeches of all files from before the test day."""
+def build_memories(tok: Any, paths: Sequence[Path], n_frozen: int, docs: Mapping[str, Dict[str, Any]], late: Sequence[int] = ()) -> Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]]:
+    """Frozen memory from the first `n_frozen` files; live memory adds speeches of all files from before the test day, or
+    from at least `late` days before it."""
     from slf.eval.token_losses import load_speeches, trump_tokens
 
     frozen, later, seen = [], [], set()
@@ -179,15 +184,19 @@ def build_memories(tok: Any, paths: Sequence[Path], n_frozen: int, docs: Mapping
                 later.append((str(r["speech_date"])[:10], s))
     base = PhraseMemory(frozen)
     logger.info("frozen memory: %d speeches, %d tokens; %d later speeches", len(frozen), base.size, len(later))
-    out: Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]] = {"frozen memory": {}, "live memory": {}}
+    names = {1: "live memory", **{n: f"live memory, {n} days late" for n in late if n > 1}}
+    out: Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]] = {"frozen memory": {}, **{v: {} for v in names.values()}}
+    old = {doc: base.counts(x["ids"], x["turn"]) for doc, x in docs.items()}
+    for doc, (c, f) in old.items():
+        out["frozen memory"][doc] = memory_probability(c, f)
     for day in sorted({d["day"] for d in docs.values()}):
-        new = PhraseMemory([s for d, s in later if d < day])
-        for doc, x in docs.items():
-            if x["day"] == day:
-                c, f = base.counts(x["ids"], x["turn"])
-                c2, f2 = new.counts(x["ids"], x["turn"])
-                out["frozen memory"][doc] = memory_probability(c, f)
-                out["live memory"][doc] = memory_probability(c + c2, f + f2)
+        for n, name in names.items():
+            last = str(np.datetime64(day) - np.timedelta64(n, "D"))
+            new = PhraseMemory([s for d, s in later if d <= last])
+            for doc, x in docs.items():
+                if x["day"] == day:
+                    c2, f2 = new.counts(x["ids"], x["turn"])
+                    out[name][doc] = memory_probability(old[doc][0] + c2, old[doc][1] + f2)
     return out
 
 
@@ -198,6 +207,7 @@ def main() -> None:
     p.add_argument("--val", type=Path, required=True, help="speeches the weights may be fitted on (jsonl)")
     p.add_argument("--memory", type=Path, nargs="+", help="speeches for the phrase memory, training file first (jsonl)")
     p.add_argument("--n-frozen", type=int, default=1, help="how many of the --memory files the models were trained on")
+    p.add_argument("--late", type=int, nargs="*", default=[], help="also try live memories whose transcripts arrive this many days late")
     p.add_argument("--tokenizer", default="Qwen/Qwen3.5-9B-Base")
     p.add_argument("--condition", default="correct", choices=["correct", "no_posts", "wrong_date"])
     p.add_argument("--out", type=Path, required=True)
@@ -215,7 +225,7 @@ def main() -> None:
 
         shared = set.intersection(*(set(m) for m in models.values()))
         docs = {d: next(iter(models.values()))[d] for d in shared}
-        memories = build_memories(AutoTokenizer.from_pretrained(a.tokenizer), a.memory, a.n_frozen, docs)
+        memories = build_memories(AutoTokenizer.from_pretrained(a.tokenizer), a.memory, a.n_frozen, docs, a.late)
     r = combine(models, val_ids, memories)
     a.out.write_text(json.dumps(r, indent=1))
     print(f"weights from {r['validation_speeches']} validation speeches, tested on {r['test_speeches']} ({r['test_tokens']} tokens); best single model: {r['best_single_model']}")
