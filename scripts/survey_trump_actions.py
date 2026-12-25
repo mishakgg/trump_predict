@@ -58,6 +58,8 @@ def polymarket() -> pd.DataFrame:
 
 if __name__ == "__main__":
     d = polymarket()
+    d.to_parquet(sys.argv[1].replace(".json", ".parquet"), index=False)
+    print("Polymarket", len(d), "contracts in", d["event"].nunique(), "events", flush=True)
     k = {}
     for cat in ("Politics", "World", "Elections", "Companies", "Economics", "Social", None):
         for s in (get_json(f"{KALSHI}/series", {"category": cat} if cat else None) or {}).get("series") or []:
@@ -81,7 +83,6 @@ if __name__ == "__main__":
         res["polymarket"][name] = {"events": int(g["event"].nunique()), "contracts": len(g), "open": int((~g["closed"]).sum()), "settled": len(s), "yes_share": round(float(s["outcome"].mean()), 3) if len(s) else None, "volume_m": round(g["volume"].sum() / 1e6, 1),
                                    "examples": g.sort_values("volume", ascending=False)["title"].drop_duplicates().head(4).tolist(), "open_examples": g[~g["closed"]].sort_values("volume", ascending=False)["title"].drop_duplicates().head(6).tolist()}
         print("PM", name, {k: v for k, v in res["polymarket"][name].items() if "examples" not in k}, flush=True)
-    d.to_parquet(sys.argv[1].replace(".json", ".parquet"), index=False)
     json.dump(res, open(sys.argv[1], "w"), indent=1)
     t = pd.DataFrame([x for x in kalshi if "error" not in x])
     print(t.groupby("kind").agg(series=("ticker", "size"), events=("events", "sum"), open=("open", "sum")).to_string())
