@@ -59,8 +59,8 @@ def test_another_presidents_transcript_is_read_like_trumps(tmp_path):
     from slf.data.other_speakers import record
 
     body = "We are going to finish the job for working families. " * 60
-    lines = ["Administration of Joseph R. Biden, Jr., 2023", "Remarks on the Economy in Milwaukee, Wisconsin", "February 8, 2023", f"The President. Hello, Milwaukee! {body}",
-             "Audience members. Four more years!", f"The President. Thank you. {body}", "NOTE: The President spoke at 1:15 p.m. at the plant.", "Categories: Addresses and Remarks : Economy.",
+    lines = ["Administration of Joseph R. Biden, Jr., 2023", "Remarks on the Economy in Milwaukee, Wisconsin", "February 8, 2023", f"<em>The President.</em> Hello, Milwaukee! {body}",
+             "<em>Audience members.</em> Four more years!", f"<em>The President.</em> Thank you. {body}", "NOTE: The President spoke at 1:15 p.m. at the plant.", "Categories: Addresses and Remarks : Economy.",
              "Locations: Milwaukee, WI.", "DCPD Number: DCPD202300123."]
     page = ("<html><body>" + "".join(f"<p>{x}</p>" for x in lines) + "</body></html>").encode()
     assert parse_dcpd_html("DCPD-202300123", page, "u") is None  # the Trump corpus must not pick it up
