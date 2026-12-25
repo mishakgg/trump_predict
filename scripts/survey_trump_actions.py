@@ -1,16 +1,15 @@
-"""Trump markets that are not about his words: which kinds exist, how often they settle yes, and how good their prices were.
+"""Trump markets that are not about his words: which kinds exist and how often they settle yes.
 
-Usage: PYTHONPATH=src python scripts/survey_trump_actions.py OUT.json      (public listings and prices, no account, no bets)
+Usage: PYTHONPATH=src python scripts/survey_trump_actions.py OUT.json      (public listings, no account, no bets; also writes OUT.parquet for slf.markets.actions)
 """
 import json
 import re
 import sys
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from slf.markets.pull import GAMMA, KALSHI, get_json, kalshi_events, polymarket_prices, _loads
+from slf.markets.pull import GAMMA, KALSHI, _loads, get_json, kalshi_events
 
 KINDS = [  # the first match counts
     ("his words", r"\b(say|says|said|mention|mentions|word|words|announcers)\b"),
@@ -45,30 +44,16 @@ def polymarket() -> pd.DataFrame:
         for m in e.get("markets") or []:
             names, prices, tokens = [str(x).lower() for x in _loads(m.get("outcomes"))], _loads(m.get("outcomePrices")), _loads(m.get("clobTokenIds"))
             q = str(m.get("question") or title)
-            if not re.search(r"trump|white house|truth social|president\b", f"{title} {q}", re.I):
+            if not re.search(r"trump|white house|truth social", f"{title} {q}", re.I):
                 continue
             yes = names.index("yes") if "yes" in names else None
             won = float(prices[yes]) if yes is not None and m.get("closed") and len(prices) > yes else None
-            rows.append({"event": str(e["id"]), "title": title, "question": q, "kind": kind(title), "outcome": won if won in (0.0, 1.0) else None, "closed": bool(m.get("closed")), "volume": float(m.get("volume") or 0),
-                         "token": tokens[yes] if yes is not None and len(tokens) > yes else None, "start": m.get("startDate") or m.get("createdAt"), "end": m.get("closedTime") or m.get("endDate")})
+            rows.append({"uid": str(m["id"]), "event": str(e["id"]), "title": title, "question": q, "kind": kind(title), "outcome": won if won in (0.0, 1.0) else None, "closed": bool(m.get("closed")), "volume": float(m.get("volume") or 0),
+                         "token": tokens[yes] if yes is not None and len(tokens) > yes else None, "start": m.get("startDate") or m.get("createdAt"), "end": m.get("closedTime") or m.get("endDate"), "deadline": m.get("endDate") or e.get("endDate")})
     d = pd.DataFrame(rows)
-    for c in ("start", "end"):
+    for c in ("start", "end", "deadline"):
         d[c] = pd.to_datetime(d[c], utc=True, errors="coerce", format="mixed")
     return d
-
-
-def price_at(row, days):
-    """Last price at least `days` before the market closed; it must exist for at least a day by then."""
-    try:
-        h = polymarket_prices(row["token"], int(row["start"].timestamp()), int(row["end"].timestamp()))
-    except Exception:
-        return [None] * len(days)
-    out = []
-    for d in days:
-        t = row["end"].timestamp() - d * 86400
-        p = [x for x in h if x["ts"] <= t]
-        out.append(p[-1]["price"] if p and t - row["start"].timestamp() > 86400 else None)
-    return out
 
 
 if __name__ == "__main__":
@@ -91,26 +76,13 @@ if __name__ == "__main__":
         kalshi = list(ex.map(count, k))
     res = {"kalshi": kalshi, "polymarket": {}}
     print("listed", len(d), "contracts", d["event"].nunique(), "events;", len(k), "Kalshi series", flush=True)
-    settled = d[d["outcome"].notna() & d["token"].notna() & d["start"].notna() & d["end"].notna() & (d["volume"] >= 1000) & (d["end"] - d["start"] > pd.Timedelta(days=3))]
-    pick = settled[settled["kind"] != "his words"].groupby("kind", group_keys=False).apply(lambda g: g.sample(min(len(g), 350), random_state=0), include_groups=True)
-    days = (30, 7, 2, 1)
-    t0 = time.time()
-    with ThreadPoolExecutor(6) as ex:
-        got = list(ex.map(lambda r: price_at(r, days), pick.to_dict("records")))
-    for i, n in enumerate(days):
-        pick[f"p{n}"] = pd.to_numeric(pd.Series([g[i] for g in got], index=pick.index), errors="coerce")
-    print("prices", len(pick), round(time.time() - t0), "s", flush=True)
     for name, g in d.groupby("kind"):
-        s, q = g[g["outcome"].notna()], pick[pick["kind"] == name]
+        s = g[g["outcome"].notna()]
         res["polymarket"][name] = {"events": int(g["event"].nunique()), "contracts": len(g), "open": int((~g["closed"]).sum()), "settled": len(s), "yes_share": round(float(s["outcome"].mean()), 3) if len(s) else None, "volume_m": round(g["volume"].sum() / 1e6, 1),
-                                   "examples": g.sort_values("volume", ascending=False)["title"].drop_duplicates().head(4).tolist(), "recent": g.sort_values("end", ascending=False)["title"].drop_duplicates().head(4).tolist()}
-        for n in days:
-            x = q.dropna(subset=[f"p{n}"])
-            if len(x) >= 30:
-                base = x["outcome"].mean()
-                mid = x[(x[f"p{n}"] > 0.1) & (x[f"p{n}"] < 0.9)]
-                res["polymarket"][name][f"{n}d"] = {"n": len(x), "events": int(x["event"].nunique()), "brier": round(float(((x[f"p{n}"] - x["outcome"]) ** 2).mean()), 4), "brier_base_rate": round(float(base * (1 - base)), 4), "mean_price": round(float(x[f"p{n}"].mean()), 3), "yes": round(float(base), 3),
-                                                    "open_question_share": round(len(mid) / len(x), 3), "mid_price": round(float(mid[f"p{n}"].mean()), 3) if len(mid) else None, "mid_yes": round(float(mid["outcome"].mean()), 3) if len(mid) else None}
+                                   "examples": g.sort_values("volume", ascending=False)["title"].drop_duplicates().head(4).tolist(), "open_examples": g[~g["closed"]].sort_values("volume", ascending=False)["title"].drop_duplicates().head(6).tolist()}
+        print("PM", name, {k: v for k, v in res["polymarket"][name].items() if "examples" not in k}, flush=True)
+    d.to_parquet(sys.argv[1].replace(".json", ".parquet"), index=False)
     json.dump(res, open(sys.argv[1], "w"), indent=1)
-    pick.drop(columns=["token"]).to_parquet(sys.argv[1].replace(".json", ".parquet"), index=False)
-    print("done")
+    t = pd.DataFrame([x for x in kalshi if "error" not in x])
+    print(t.groupby("kind").agg(series=("ticker", "size"), events=("events", "sum"), open=("open", "sum")).to_string())
+    print(t.sort_values("events", ascending=False).head(25)[["ticker", "events", "open", "kind"]].to_string(index=False))
