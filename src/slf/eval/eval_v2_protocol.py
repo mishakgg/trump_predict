@@ -208,6 +208,8 @@ def run_v2_eval_protocol(
     seed: int = 42,
     with_header_only: bool = False,
     max_header_tokens: Optional[int] = None,
+    extra_path: Optional[Path] = None,
+    extra_max_docs: int = 0,
 ) -> Dict[str, Any]:
     import torch
 
@@ -275,6 +277,15 @@ def run_v2_eval_protocol(
         "arms": {},
     }
     report["protocol"]["max_header_tokens"] = max_header_tokens
+    # Optional extra held-out set (e.g. eval_extra_v4.jsonl: transcribed interviews), scored with header
+    extra_eval: List[Dict[str, Any]] = []
+    if extra_path is not None and Path(extra_path).exists():
+        extra_eval = _read_jsonl(Path(extra_path))
+        if extra_max_docs and len(extra_eval) > extra_max_docs:
+            rng = random.Random(seed + 2)
+            extra_eval = [extra_eval[i] for i in sorted(rng.sample(range(len(extra_eval)), extra_max_docs))]
+        report["protocol"]["extra_source"] = Path(extra_path).name
+        report["protocol"]["extra_n_docs"] = len(extra_eval)
     if out_path.exists():  # resume: keep arms already scored with the same protocol
         old = json.loads(out_path.read_text(encoding="utf-8"))
         if old.get("protocol") == report["protocol"]:
@@ -327,6 +338,11 @@ def run_v2_eval_protocol(
                 p_without = score_records(scorer, prosp_eval, include_context=False)
                 arm_out["prospective_without_header"] = _aggregate_by_genre(p_without)
 
+        if extra_eval:
+            x_with = score_records(scorer, _fit_headers(extra_eval, scorer.tokenizer, max_header_tokens), include_context=True)
+            arm_out["extra_with_header"] = _aggregate_by_genre(x_with)
+            arm_out["per_doc"]["extra_with_header"] = _per_doc(x_with)
+
         arm_out["elapsed_sec"] = round(time.perf_counter() - t0, 1)
         report["arms"][label] = arm_out
 
@@ -375,6 +391,8 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--with-header-only", action="store_true", help="Skip the no-header passes (half the time)")
     p.add_argument("--max-header-tokens", type=int, default=None, help="Trim headers as training did (e.g. 1536)")
+    p.add_argument("--extra-path", type=Path, default=None, help="Extra held-out set, e.g. eval_extra_v4.jsonl")
+    p.add_argument("--extra-max-docs", type=int, default=0, help="Cap on extra docs (0 = all)")
     args = p.parse_args()
 
     out_path = args.out if args.out.is_absolute() else (args.root / args.out)
@@ -392,6 +410,8 @@ def main() -> None:
         seed=args.seed,
         with_header_only=args.with_header_only,
         max_header_tokens=args.max_header_tokens,
+        extra_path=args.extra_path,
+        extra_max_docs=args.extra_max_docs,
     )
 
 
