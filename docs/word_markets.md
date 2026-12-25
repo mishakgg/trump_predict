@@ -52,13 +52,33 @@ prefers the listed words, that share of the excess is only about the event.
 
 ## 3. Forecasts against prices
 
-*Filled in after the run with titles that were public before the event.*
+Brier score (lower is better) on the same contracts. `history` uses only what was public before the event: his past speeches,
+posts, the news, and the market's own title. `settled` is how often earlier contracts on the word paid out. A blend joins
+these with the price; weights come from earlier months only. The last column resamples events.
+
+| Time before the event | contracts (events) | price | history | settled | best blend against the price |
+|---|---|---|---|---|---|
+| Midnight before | 4,473 (144) | 0.1733 | 0.2173 | 0.2243 | +0.0018 [-0.0007, 0.0042] |
+| 24 hours | 1,317 (30) | 0.1583 | 0.2156 | 0.2069 | -0.0004 [-0.0060, 0.0046] |
+| 3 hours | 4,282 (120) | 0.1683 | 0.2245 | 0.2233 | -0.0004 [-0.0025, 0.0017] |
+| 1 hour | 4,545 (123) | 0.1651 | 0.2243 | 0.2227 | -0.0001 [-0.0021, 0.0017] |
+
+**Nothing here beats the market price.** Our forecasts alone are far worse than the price, and adding them to it changes
+nothing that the data can show. The hint at midnight (+0.0018) also rests on picking the best of three blends. Whether
+whole simulated speeches do better is still untested.
+
+`.github/workflows/live_forecasts.yml` writes down a forecast for every open contract each morning and commits it, so the
+commit time shows that it came before the event. It starts when this branch is on `main`. Settings:
+`configs/live_forecast.json`, fitted on contracts up to October 2026. After the result above, expect it to track the price,
+not to beat it; its value is a public record that cannot be tuned afterwards.
 
 ## Mistakes caught on the way
 
 - Kalshi's historical address answers in dollars, its live address in cents. The first benchmark run divided 12,627
   markets by 100 and showed a large false gain over the price. Fixed in `pull._dollars`, with a test.
-- Transcript titles are written after the event. Everything compared with prices uses the market's own title.
+- Transcript titles are written after the event. With them, the midnight blend seemed to improve on the recalibrated price
+  (+0.0031 [0.0008, 0.0055]). With the market's own title this becomes +0.0023 [-0.0001, 0.0045], and +0.0016
+  [-0.0010, 0.0040] against the raw price. Everything compared with prices now uses the market's own title.
 
 ## Run it
 
