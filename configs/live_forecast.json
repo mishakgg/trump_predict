@@ -1,0 +1,38 @@
+{
+ "fitted_on": {
+  "3h": {
+   "contracts": 4878,
+   "events": 145,
+   "last_month": "2026-10"
+  },
+  "24h": {
+   "contracts": 2027,
+   "events": 55,
+   "last_month": "2026-10"
+  }
+ },
+ "models": {
+  "3h": {
+   "price_fixed": {
+    "intercept": 0.0011,
+    "price": 1.08731
+   },
+   "forecast": {
+    "intercept": 0.04199,
+    "price": 1.03311,
+    "settled": 0.33435
+   }
+  },
+  "24h": {
+   "price_fixed": {
+    "intercept": 0.21092,
+    "price": 1.09785
+   },
+   "forecast": {
+    "intercept": 0.27901,
+    "price": 1.02797,
+    "settled": 0.33679
+   }
+  }
+ }
+}
