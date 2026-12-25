@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh status|fresh|listing|why|bench|all [options for the listing test]
+# Usage: [ROOT=project folder on Drive] bash scripts/run_markets.sh status|table|fresh|listing|why|bench|all [options for the listing test]
 # Reads data/processed and data/raw; writes only to data/markets.
 set -uo pipefail
 STEP=${1:-all}; shift || true
@@ -14,6 +14,20 @@ echo "news: $NEWS | posts: $POSTS"
 if [[ $STEP == status ]]; then
   ls -la "$OUT"; pgrep -af slf.markets | cut -c1-90
   python -c "import json; print(len(json.load(open('$OUT/prices_done.json'))), 'markets with prices')"
+fi
+if [[ $STEP == table ]]; then
+  python - "$OUT/market_benchmark.json" <<'PY'
+import json, sys
+for h, r in json.load(open(sys.argv[1])).items():
+    for w in ("all", "kalshi", "polymarket"):
+        x = r if w == "all" else r.get(w, {})
+        if "price" in x:
+            print(f"{h} {w}: {x['markets']} markets, {x['events']} events")
+            print("  brier", " ".join(f"{a[:7]} {v['brier']:.4f}" for a, v in x.items() if isinstance(v, dict) and "brier" in v and not a.startswith("blend")))
+            for a, v in x.items():
+                if a.startswith("blend"):
+                    print("  {} {:+.4f} [{:+.4f}, {:+.4f}]".format(a, *v["gain_vs_price_fixed"]))
+PY
 fi
 if [[ $STEP == fresh || $STEP == all ]]; then
   python -m slf.data.build_fresh --out "$OUT/fresh" 2>&1 | tee "$OUT/fresh.log"
