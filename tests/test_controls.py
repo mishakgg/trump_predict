@@ -100,3 +100,22 @@ def test_earlier_listings_ignore_thresholds_and_later_speeches():
     good = pd.DataFrame({"event": [1, 2, 5, 9], "key": ["iran", "iran (3+)", "iran (5+)", "iran"]})
     ev = pd.DataFrame({"genre": ["RALLY"] * 10, "day": ["2026-01-01"] * 10})
     assert listed_before(d, good, ev)["all"] == {"1-4": {"words": 50, "excess": [50.0, 50.0, 50.0]}}
+
+
+def test_rallies_are_compared_with_words_of_the_same_past_use():
+    from slf.markets.controls import rally_rematch
+
+    rng = np.random.default_rng(0)
+    use = rng.choice([0.2, 0.5, 0.8], len(WORDS))
+    listed = {e: rng.choice(len(WORDS), 12, replace=False) for e in range(20, 60)}
+    text, day = [], []
+    for e in range(60):
+        p = use.copy()
+        if e >= 40:  # the effect starts with the presidency
+            p[listed[e]] = np.minimum(1, p[listed[e]] + 0.2)
+        text.append(" ".join(w for w, x in zip(WORDS, p) if rng.random() < x))
+        day.append(str(np.datetime64("2024-08-01" if e < 40 else "2025-02-01") + np.timedelta64(e, "D")))
+    ev = pd.DataFrame({"trump": text, "day": day, "genre": "RALLY"})
+    d = pd.DataFrame([{"event": e, "key": WORDS[k]} for e, ks in listed.items() for k in ks])
+    r = rally_rematch(ev, d, d, {w: make_term(w) for w in WORDS}, k=5)
+    assert r["campaign"]["excess"][1] < 0 < r["campaign"]["excess"][2] and r["presidency"]["excess"][1] > 5

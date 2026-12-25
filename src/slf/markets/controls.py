@@ -43,7 +43,7 @@ def sides_of(turns: Sequence[Tuple[bool, str]]) -> Tuple[np.ndarray, np.ndarray]
     return n, np.array([0 if trump else 1 if k >= LONG_TURN else 2 for (trump, _), k in zip(turns, n)], dtype=int)
 
 
-def room_table(ev: pd.DataFrame, events: Sequence[int], terms: Mapping[str, Term]) -> Dict[str, np.ndarray]:
+def room_table(ev: pd.DataFrame, events: Sequence[int], terms: Mapping[str, Term], sample: int = SAMPLE) -> Dict[str, np.ndarray]:
     """[side, event, word]: chance that the side says the word in a sample; `lead` counts only mentions made before the other
     side's first one, so an echo does not count. NaN where a side spoke too little."""
     keys = list(terms)
@@ -61,17 +61,17 @@ def room_table(ev: pd.DataFrame, events: Sequence[int], terms: Mapping[str, Term
         at = np.arange(len(turns))[:, None]
         for s, mask in enumerate((his, ~his, who == 1, who == 2)):
             total = n[mask].sum()
-            if total >= SAMPLE:
-                said[s, i] = in_sample(per_turn[mask].sum(0), total)
+            if total >= sample:
+                said[s, i] = in_sample(per_turn[mask].sum(0), total, sample)
                 before = at < (their_first if s == 0 else his_first)
-                lead[s, i] = in_sample((per_turn * before)[mask].sum(0), total)
+                lead[s, i] = in_sample((per_turn * before)[mask].sum(0), total, sample)
     return {"said": said, "lead": lead}
 
 
-def others_in_room(ev: pd.DataFrame, d: pd.DataFrame, terms: Mapping[str, Term]) -> Dict[str, Any]:
+def others_in_room(ev: pd.DataFrame, d: pd.DataFrame, terms: Mapping[str, Term], sample: int = SAMPLE) -> Dict[str, Any]:
     """The excess of listed words for him and for the other people at the same event, above the same gap at the 14 events before."""
     n_side = np.array([[sum(len(tokens(t)) for s, t in turns if s == his) for his in (True, False)] for turns in ev["turns"]])
-    both = np.flatnonzero((n_side >= SAMPLE).all(1))
+    both = np.flatnonzero((n_side >= sample).all(1))
     covered = np.intersect1d(d["event"].unique(), both)
     before = {int(e): both[both < e][-PRE:] for e in covered}
     events = np.unique(np.concatenate([covered, *before.values()])) if len(covered) else covered
@@ -81,7 +81,7 @@ def others_in_room(ev: pd.DataFrame, d: pd.DataFrame, terms: Mapping[str, Term])
         return out
     used = {k: terms[k] for k in dict.fromkeys([*d["key"], *(j for near in d["near"] for j in near)])}
     col, row = {k: i for i, k in enumerate(used)}, {int(e): i for i, e in enumerate(events)}
-    table = room_table(ev, events, used)
+    table = room_table(ev, events, used, sample)
     for name, x in table.items():
         gap = {}
         for s, side in enumerate(SIDES):
@@ -167,6 +167,38 @@ def source_check(d: pd.DataFrame, good: pd.DataFrame, ev: pd.DataFrame) -> Dict[
     return out
 
 
+def rally_rematch(ev: pd.DataFrame, d: pd.DataFrame, good: pd.DataFrame, terms: Mapping[str, Term], k: int = 10) -> Dict[str, Any]:
+    """Rallies again, without the forecast: each listed word against the `k` unlisted words with the most similar use in his
+    last 14 rallies and last 14 speeches of any type. As president he holds few rallies, so a forecast that leans on recent
+    speeches knows less about them, and that alone could look like an effect."""
+    keys = list(terms)
+    c = Counts(ev["trump"], [f for t in terms.values() for f in t.forms])
+    said = np.stack([c.of(terms[w].forms) >= terms[w].min_count for w in keys], 1).astype(np.float32)
+    col = {w: i for i, w in enumerate(keys)}
+    rally = np.flatnonzero((ev["genre"] == "RALLY").to_numpy())
+    listed = good.groupby("event")["key"].agg(set).to_dict()
+    at = [e for e in d["event"].unique() if ev["genre"].iat[int(e)] == "RALLY"]
+    rows = []
+    for e in at:
+        past = rally[rally < e][-PRE:]
+        if len(past) < PRE:
+            continue
+        use = np.stack([said[past].mean(0), said[max(0, int(e) - PRE) : int(e)].mean(0)], 1)
+        free = np.array([w not in listed[e] for w in keys])
+        for w in d["key"][d["event"] == e]:
+            i = col[w]
+            far = np.abs(use - use[i]) @ np.array([1.0, 0.5])
+            far[~free] = np.inf
+            near = np.argpartition(far, k)[:k]
+            if far[near].max() <= 0.1:
+                rows.append((e, said[e, i], said[e, near].mean(), use[i, 0], (pd.Timestamp(ev["day"].iat[int(e)]) - pd.Timestamp(ev["day"].iat[int(past[0])])).days))
+    r = pd.DataFrame(rows, columns=["event", "listed", "unlisted", "usual", "span"])
+    late = ev["day"].to_numpy(str)[r["event"].to_numpy(int)] >= "2025-01-20"
+    return {n: {"speeches": int(r["event"][s].nunique()), "words": int(s.sum()), "median_days_covered_by_last_14_rallies": int(r["span"][s].median()), "said_in_last_14_rallies": round(100 * float(r["usual"][s].mean()), 1),
+                "said_listed": round(100 * float(r["listed"][s].mean()), 1), "excess": points((r["listed"] - r["unlisted"])[s], r["event"][s])}
+            for n, s in (("campaign", ~late), ("presidency", late)) if s.sum() >= 40}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ("--pairs", "--matched", "--processed", "--out"):
@@ -179,7 +211,9 @@ def main() -> None:
     terms = {k: make_term(k) for k in dict.fromkeys([*d["key"], *(j for near in d["near"] for j in near)])}
     plain = d[[terms[k].min_count == 1 for k in d["key"]]]
     out = {"others_in_the_room": others_in_room(ev, plain, terms), "time_on_the_list": time_on_list(d, good, ev),
-           "listed_before": listed_before(d, good, ev), "rally_sources": source_check(d, good, ev)}
+           "listed_before": listed_before(d, good, ev), "rally_sources": source_check(d, good, ev),
+           "others_other_sample_sizes": {n: {k: v for k, v in others_in_room(ev, plain, terms, n).items() if k != "lead"} for n in (150, 600)},
+           "rallies_without_the_forecast": rally_rematch(ev, plain, good, terms)}
     a.out.write_text(json.dumps(out, indent=1))
     for k, v in out.items():
         print(f"{k}: {json.dumps(v)}")
