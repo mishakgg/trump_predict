@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from slf.markets.listing import FEATURES, candidate_table, cluster_mean, fit_boosted, vocabulary
+from slf.markets.match import public_titles
 from slf.markets.run_listing import embedder
 from slf.markets.words import History, load_events, make_term
 
@@ -118,6 +119,7 @@ def main() -> None:
     a = p.parse_args()
     ev = load_events([a.processed / f for f in ("sft_train_v2.jsonl", "sft_val_v2.jsonl", "eval_prospective_v2.jsonl")])
     d = pd.read_parquet(a.matched).reset_index(drop=True)
+    ev.loc[list(titles := public_titles(d)), "title"] = list(titles.values())
     vocab = vocabulary(ev)
     known = {t.key for t in vocab}
     extra_terms = {t.key: t for t in (make_term(w) for w in d["word"].astype(str)) if t.key not in known and t.aliases}

@@ -90,3 +90,18 @@ def resolve_ties(markets: pd.DataFrame, matched: pd.DataFrame, events: pd.DataFr
     d, _ = attach(markets, matched, events)
     d["bin"] = pd.cut(d["score"], [-5, 0, 0.5, 1, 1.5, 2, 5])
     return d.groupby("bin", observed=True).agg(events=("event_id", "nunique"), markets=("agree", "size"), agree=("agree", "mean"))
+
+
+_ASK = re.compile(r"^(?:what|which words?|how many times) will (?:donald |president )?trump say(?: that)?\s*|^will (?:donald |president )?trump say [^?]*?(?= (?:during|at|in|on|before|with) )\s*", re.I)
+
+
+def public_titles(matched: pd.DataFrame) -> Dict[int, str]:
+    """What anyone could read about the event beforehand: the title of its most traded market, without the question around it.
+
+    Transcript titles are written afterwards and can give away what happened, so forecasts that face a price use these."""
+    out = {}
+    for e, g in matched.groupby("event"):
+        t = str(g.groupby("event_title")["volume"].sum().idxmax()).strip().rstrip("?")
+        t = re.sub(r"\s+", " ", _ASK.sub("", t)).strip()
+        out[int(e)] = f"Remarks {t}" if t else "Remarks"
+    return out

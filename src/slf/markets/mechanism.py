@@ -150,11 +150,11 @@ def same_word_elsewhere(ev: pd.DataFrame, cnt: Mapping[str, np.ndarray], listed:
         ok = (np.abs(day - day[e]) <= np.timedelta64(days, "D")) & (genre == genre[e]) & (n > n[e] / ratio) & (n < n[e] * ratio) & (c > 0)
         o = [x for x in np.flatnonzero(ok) if x != e and (x, k) not in covered]
         if o:
-            rows.append((e, c[e] == 1, np.mean(c[o] == 1), c[e], c[o].mean()))
-    r = pd.DataFrame(rows, columns=["event", "once", "once_else", "count", "count_else"])
+            rows.append((e, c[e] == 1, np.mean(c[o] == 1), np.log(c[e]), np.log(c[o]).mean()))  # logs before averaging, or the ratio is biased
+    r = pd.DataFrame(rows, columns=["event", "once", "once_else", "log", "log_else"])
     out = {"words": len(r), "exactly_once_covered": points(r["once"], r["event"]), "exactly_once_elsewhere": points(r["once_else"], r["event"]),
            "difference_points": points(r["once"].astype(float) - r["once_else"], r["event"])}
-    out["log_ratio_of_mentions"] = [round(v, 3) for v in cluster_mean(np.log(r["count"] / r["count_else"]).to_numpy(), r["event"].to_numpy())]
+    out["log_ratio_of_mentions"] = [round(v, 3) for v in cluster_mean((r["log"] - r["log_else"]).to_numpy(), r["event"].to_numpy())]
     return out
 
 

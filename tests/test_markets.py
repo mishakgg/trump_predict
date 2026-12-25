@@ -265,3 +265,23 @@ def test_money_slope_is_measured_within_speeches():
                                          ({"close": None}, None), (None, None)])
 def test_kalshi_quotes_are_dollars_from_either_address(quote, want):
     assert pull._dollars(quote) == (None if want is None else pytest.approx(want))
+
+
+def test_mentions_elsewhere_are_unbiased_when_nothing_differs():
+    from slf.markets.mechanism import same_word_elsewhere
+
+    rng = np.random.default_rng(0)
+    n = 600
+    ev = pd.DataFrame({"day": ["2025-03-01"] * n, "genre": ["RALLY"] * n, "n_words": [1000] * n})
+    cnt = {"wall": rng.geometric(0.3, n)}
+    r = same_word_elsewhere(ev, cnt, pd.DataFrame({"event": np.arange(200), "key": "wall"}), {(e, "wall") for e in range(200)})
+    assert abs(r["log_ratio_of_mentions"][0]) < 0.12 and r["log_ratio_of_mentions"][1] < 0 < r["log_ratio_of_mentions"][2]
+
+
+def test_public_titles_keep_the_event_and_drop_the_question():
+    from slf.markets.match import public_titles
+
+    d = pd.DataFrame({"event": [0, 0, 1, 2, 3], "volume": [1.0, 9.0, 1.0, 1.0, 1.0],
+                      "event_title": ["What will Trump say?", "What will Trump say during rally in Rocky Mount, North Carolina?", "What will Donald Trump say during Netanyahu  press conference?",
+                                      "Will Trump say \"Wall\" at the UN?", "What will Trump say?"]})
+    assert public_titles(d) == {0: "Remarks during rally in Rocky Mount, North Carolina", 1: "Remarks during Netanyahu press conference", 2: "Remarks at the UN", 3: "Remarks"}

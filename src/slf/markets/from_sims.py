@@ -4,7 +4,8 @@
     python -m slf.markets.from_sims convert --matched FILE --processed DIR --sims DIR --out sims.parquet
     python -m slf.markets.from_sims explain --pairs same_forecast_pairs_both.parquet --sims DIR --out FILE
 
-`pick` lists speeches with markets that the models never trained on (the prospective set), those with most markets first.
+`pick` lists speeches with markets that the models never trained on (the prospective set), those with most markets first, and
+writes a copy of the speeches in which the title is the market's, because transcript titles are written after the event.
 `convert` writes the share of simulations that meet each contract: the --extra file for slf.markets.benchmark.
 `explain` asks whether the model, which knows the event and nothing about the bets, also says the listed words more often
 than the unlisted words with the same forecast. As far as it does, those words simply fit the event.
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -22,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from slf.markets.listing import cluster_mean
+from slf.markets.match import public_titles
 from slf.markets.words import Counts, load_events, make_term
 
 FILES = ("sft_train_v2.jsonl", "sft_val_v2.jsonl", "eval_prospective_v2.jsonl")
@@ -91,6 +94,14 @@ def main() -> None:
         n = n[[ev["doc_id"][e] in unseen and ev["n_words"][e] >= a.min_words and ev["genre"][e] in a.genres for e in n.index]].sort_values(ascending=False)
         pick = sorted(n.index[: a.max_speeches])
         a.out.write_text("\n".join(ev["doc_id"][e] for e in pick) + "\n")
+        titles = {ev["doc_id"][e]: t for e, t in public_titles(d).items()}
+        with (a.processed / FILES[-1]).open(encoding="utf-8") as f, a.out.with_suffix(".jsonl").open("w", encoding="utf-8", newline="\n") as g:
+            for line in f:  # the same speeches, with the title that was public beforehand
+                r = json.loads(line)
+                if r["doc_id"] in titles:
+                    r["title"] = titles[r["doc_id"]]
+                    r["context_header"] = re.sub(r"^TITLE:.*$", lambda _: f"TITLE: {r['title']}", r["context_header"], count=1, flags=re.MULTILINE)
+                g.write(json.dumps(r, ensure_ascii=False) + "\n")
         print(f"{len(n)} unseen speeches with markets; {len(pick)} picked, {int(n[pick].sum())} words, {ev['day'][pick[0]]} to {ev['day'][pick[-1]]}, "
               f"genres {ev['genre'][pick].value_counts().to_dict()}, median words {int(np.median(ev['n_words'][pick]))}")
         return
