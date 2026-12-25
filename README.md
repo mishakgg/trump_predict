@@ -27,7 +27,9 @@ trump_predict/
 │   ├── 04_gemini_comparison.ipynb     # Frontier Gemini/GPT comparison notebook
 │   ├── 05_gated_context_encoder.ipynb # Gated context encoder pilot (see docs/gated_context_encoder.md)
 │   ├── 07_media_corpus.ipynb          # Training set v4 from recordings (see docs/media_corpus.md)
-│   └── 08_kaggle_asr.ipynb            # Transcription step of 07 on Kaggle's 2x T4
+│   ├── 08_kaggle_asr.ipynb            # Transcription step of 07 on Kaggle's 2x T4
+│   ├── 07_word_markets.ipynb          # Betting markets on his words (see docs/word_markets.md)
+│   └── 08_token_losses_and_simulation.ipynb # Header gains, quote check, mixing, simulations (see docs/extensions.md)
 ├── src/slf/                           # Clean Python package (`speaker-language-forecasting`)
 │   ├── config.py                      # Model IDs, chronological cutoffs, paths
 │   ├── data/                          # Downloaders (GovInfo DCPD, APP, News, HF), dedup, corpus builders
@@ -100,15 +102,17 @@ The two SFT models also differ in training data, the header fix and precision, s
 
 ### 3. Outside Benchmarks & Uses of the Trained Models (25 Dec 2026)
 
-No model was trained for these. Details and intervals: [docs/PROGRESS_LOG.md](docs/PROGRESS_LOG.md); raw reports: `results/level_up/`; code: PR #20 and PR #23.
+No model was trained for these. Details and intervals: [docs/PROGRESS_LOG.md](docs/PROGRESS_LOG.md); raw reports: `results/level_up/`; code: `src/slf/markets/`, `src/slf/eval/`, `src/slf/sim/`.
 
 | Question | Result |
 |---|---|
 | Do our word forecasts beat betting prices? | **No.** Best blend against the price: `+0.0018` Brier `[-0.0007, +0.0042]` at midnight before the event, `-0.0001` `[-0.0021, +0.0017]` one hour before |
-| Do words rise when people can bet on them? | Yes, `+17.8` points `[13.1, 22.1]`, and choosing timely words does not explain it (`-0.8` `[-2.5, 0.7]` in 2017–2020). Whether the bets cause it is open |
+| Do words rise when people can bet on them? | Yes, `+17.8` points `[13.1, 22.1]`. But guests at the same events, whose words settle no bet, say them more as well (`+2.2` `[1.5, 3.1]` in 300 words, Trump `+1.7` `[1.3, 2.2]`), so the words most likely just fit the event |
 | Where do recent posts help? | On first mentions: `16%` of the tokens, `64%` of the 27B's gain. The total gain is small (`+0.0020` BPB) |
-| Can it tell his words from others'? | AUC `0.913` `[0.891, 0.931]` on 60 tokens against people at the same events; simple baseline `0.856` |
-| Does combining models help? | `27B` + `9B` + a memory of all earlier speeches: **`+0.0065`** BPB `[0.0057, 0.0073]` over the `27B` alone |
+| Can it tell his words from others'? | AUC `0.913` `[0.891, 0.931]` on 60 tokens against people at the same events. A simple classifier trained on such people ties (`0.914`); both together reach **`0.953`** `[0.934, 0.967]` |
+| Does combining models help? | `27B` + `9B` + a memory of all earlier speeches: **`+0.0065`** BPB `[0.0057, 0.0073]` over the `27B` alone; `+0.0051` with transcripts two months late |
+
+![Who says the words people bet on](results/figures/04_who_says_listed_words.png)
 
 ---
 

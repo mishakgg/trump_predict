@@ -4,6 +4,9 @@ Polymarket and Kalshi let people bet on whether Trump says a given word in a giv
 (*How Prediction Markets Influence Politics*) find that listed words become more likely in the covered speech, and read
 this as an effect of the betting. This page tests that reading, then compares our forecasts with market prices.
 
+**In short:** the jump is real, but guests and officials at the same events, whose words settle no contract here, show it as
+much as he does. The simplest reading is that the words belong to the event. And no forecast of ours beats the price.
+
 ## Data
 
 - 23,163 settled or open contracts on Trump's words (Kalshi 13,444, Polymarket 9,719), June 2024 to December 2026.
@@ -41,26 +44,59 @@ jump in years without markets, with either control. The draw of 2017-2020 words 
 Within one speech, listed words are said 12.5 points [11.0, 14.0] more often than unlisted words with the same forecast
 (50.6% against 38.2%; 6,722 words, 229 speeches). In the day's other speeches the same words show +1.0 [-0.4, 2.2].
 
-## 2. Why? The details fit "the words belong to the event" better than "he says them because of the bets"
+## 2. Why? Most likely because the words belong to the event
 
-| If he said words to settle bets ... | What we see |
+Two stories can explain the jump: the listed words fit the event, or he says them because people bet on them. Each test
+below was chosen because the two stories predict different things.
+
+### Guests, whose words settle no contract, say the listed words more, too
+
+Contracts pay on what *he* says. If he said words for the bets, the jump would be his alone. So we ask how much more often
+listed words come up in his speech, and in the speech of the other people at the same event. Both are measured as the
+chance that 300 words of theirs contain the word, against unlisted words with the same forecast and against the 14 events
+before (112 events, 3,247 words; points, 95% intervals over events).
+
+| | 150 words | 300 words | 600 words |
+|---|---|---|---|
+| Trump | +0.9 [0.6, 1.2] | **+1.7 [1.3, 2.2]** | +3.7 [2.8, 4.6] |
+| Guests and officials (turns of 40 words or more) | +1.2 [0.7, 1.7] | **+2.2 [1.5, 3.1]** | +4.3 [2.7, 6.0] |
+| Mostly reporters (shorter turns) | +0.3 [-0.5, 1.1] | +1.6 [-0.0, 3.3] | +4.9 [1.5, 8.8] |
+| Trump minus guests | -0.4 [-0.9, 0.1] | -0.7 [-1.4, 0.0] | -1.0 [-2.2, 0.4] |
+| Trump minus all others | +0.4 [-0.0, 0.8] | +0.4 [-0.3, 1.1] | +0.4 [-0.9, 1.7] |
+
+Word for word, guests show at least as large a jump as he does. Elkobi and Karell expect reporters to pick up listed words,
+so reporters cannot decide between the stories; guests and officials can. They are not only echoing him: counting only
+mentions made before his first one, their jump is still +1.0 [0.5, 1.4]. By that count he is ahead of them (his mentions
+before their first one: +1.8 [1.4, 2.2]; difference +0.8 [0.1, 1.4]). He usually opens the event and speaks longest, which
+favours him there, so we do not read this as an effect of betting, but it is the one number that points that way.
+
+![Who says the listed words](../results/figures/04_who_says_listed_words.png)
+
+### Other predictions of the betting story fail as well
+
+| If he said words for the bets ... | What we see |
 |---|---|
+| ... words need time to reach him, so late additions should gain less | Added 6 hours after the first words of a list or later, against the first words of the same list: +1.8 [-1.9, 5.4] |
+| ... he would learn which words keep coming back, so they should gain more | The opposite. Never listed before: +24.7 [21.2, 28.0]. Listed for 20 or more earlier speeches: +7.9 [5.7, 10.0]. Within a speech: -8.2 [-10.5, -6.1] per tenfold earlier listings |
 | ... one mention is enough, so single mentions should rise | Exactly one mention: +0.4 [-0.6, 1.5]. Five or more: +4.7 [3.8, 5.6] |
 | ... a said word would more often be said just once | 29.7% in covered speeches, 35.2% for the same words in similar uncovered ones: -5.5 [-7.8, -3.3] |
 | ... "Iran 5+ times" would end just above five more often than just below | Just made it: 44.4%, against 46.0% at made-up thresholds: -1.6 [-10.5, 7.6]. Only 207 contracts are close enough, so this test is weak |
 | ... more money should mean a larger effect | Within a speech, ten times the money: -2.3 [-4.9, 0.2] |
 
-Two results do not fit the simple story, and stay open:
+### The rally puzzle was mostly our forecast
 
-- Rallies show no excess during the 2024 campaign (-1.5 [-5.1, 2.0], 37 speeches) and a clear one during the presidency
-  (+11.3 [8.4, 14.3], 32 speeches). The mix of likely and unlikely words does not explain it: at the campaign's mix of
-  forecasts the presidency still shows +10.2 [6.4, 14.1]. It could mean that he or his staff learned about the markets, or
-  that the people who write the lists got better at it.
-- Listed words are chosen by people who know more about the event than our forecast does. The 12.5 points are therefore an
-  upper limit for any effect of betting, not an estimate of it.
+With the forecast as yardstick, listed words showed no excess at 2024 campaign rallies (-1.5 [-5.1, 2.0]) but a clear one at
+rallies as president (+11.3 [8.4, 14.3]). That looked like learning. Matched instead on how often he used each word at his
+last 14 rallies, both periods show it: campaign +6.7 [3.0, 10.5] (389 words), presidency +10.1 [7.1, 12.8] (1,073 words).
 
-A direct check is under way: speeches simulated by a model that knows the event but nothing about the bets. If it also
-prefers the listed words, that share of the excess is only about the event.
+### What this does and does not show
+
+- The jump is real, and choosing timely words from public signals does not reproduce it. But whoever writes the lists knows
+  the event: its guests, its topic, its news. That is the simplest explanation for a jump that shows up equally in people
+  whose words settle nothing.
+- It does not prove that betting never changes a word. At 300 words, a difference between him and all others of up to 1.1
+  points remains possible. The guest test covers events with guests, so not rallies or solo speeches.
+- A further check is open: speeches simulated by a model that knows the event but nothing about the bets.
 
 ## 3. Forecasts against prices
 
@@ -94,4 +130,5 @@ not to beat it; its value is a public record that cannot be tuned afterwards.
 
 ## Run it
 
-`notebooks/07_word_markets.ipynb` (no GPU), or `bash scripts/run_markets.sh fresh|listing|why|bench`.
+`notebooks/07_word_markets.ipynb` (no GPU), or `bash scripts/run_markets.sh fresh|listing|why|bench`, then
+`bash scripts/run_cpu_checks.sh controls` for the tests with guests, late words and past rallies.

@@ -191,7 +191,7 @@ such a jump and read it as an effect of betting.
 - The details do not look like words said to settle bets: single mentions do not rise (`+0.4` `[-0.6, 1.5]`), five or more
   do (`+4.7` `[3.8, 5.6]`), and more money does not mean a larger excess (`-2.3` points per tenfold `[-4.9, 0.2]`).
 - **Open:** no excess at 2024 campaign rallies (`-1.5` `[-5.1, 2.0]`), a clear one at rallies as president (`+11.3`
-  `[8.4, 14.3]`; `+10.2` `[6.4, 14.1]` at the campaign's mix of forecasts).
+  `[8.4, 14.3]`; `+10.2` `[6.4, 14.1]` at the campaign's mix of forecasts). *Mostly explained below.*
 
 ### Where recent posts help (`word_classes_27b.json`, `word_classes_9b.json`)
 - Correct header against no posts: `+0.0020` BPB `[0.0017, 0.0024]` for the 27B, `+0.0017` `[0.0014, 0.0020]` for the 9B.
@@ -202,6 +202,7 @@ such a jump and read it as an effect of betting.
 - BPB saved by tuning: Trump `+0.077`, other people in the same transcripts `-0.005`, Biden `-0.021`.
 - AUC, Trump against other people at the same events, 60 tokens: `0.913` `[0.891, 0.931]`; a letter-pattern baseline gets
   `0.856` `[0.833, 0.877]`. Against Biden, whom the baseline was trained on, the baseline is as good or better.
+  *Superseded below: a baseline trained on the right people ties.*
 
 ### Mixing models and a phrase memory (`mixing.json`)
 Weights fitted on 60 validation speeches.
@@ -214,10 +215,44 @@ Weights fitted on 60 validation speeches.
 | `27B` + `9B` | `0.6917` | `+0.0044` `[0.0042, 0.0045]` |
 | **`27B` + `9B` + memory of all earlier speeches** | **`0.6896`** | **`+0.0065`** `[0.0057, 0.0073]` |
 
-The memory of all earlier speeches needs each transcript within a day; official ones take about two months. No test speech
-is a near-copy of an earlier one.
+The memory of all earlier speeches needs each transcript within a day; official ones take about two months (*see below for
+late transcripts*). No test speech is a near-copy of an earlier one.
 
 ### Not run yet
 - [ ] Simulated speeches as word forecasts, and whether a model that knows nothing about the bets also prefers the listed
   words. Needs a GPU with 40 GB or more.
 - [ ] Models for other speakers, and a quote check against fakes written by our own 27B.
+
+---
+
+## 2026-12-25, evening: Checks that need no GPU
+
+Code: `slf/markets/controls.py`, `scripts/run_cpu_checks.sh`. Raw reports: `results/level_up/controls.json`,
+`quote_check_hard.json`, `mixing_late.json`. Full text: `docs/word_markets.md`, `docs/extensions.md`.
+
+### Listed words most likely rise because they belong to the event
+Contracts pay on what Trump says, so an effect of betting should be his alone. Extra chance that 300 words contain a listed
+word, against unlisted words with the same forecast and the 14 events before (`112` events, `3,247` words), in points:
+
+| Trump | Guests and officials | Mostly reporters | Trump minus guests | Trump minus all others |
+|---|---|---|---|---|
+| `+1.7` `[1.3, 2.2]` | `+2.2` `[1.5, 3.1]` | `+1.6` `[-0.0, 3.3]` | `-0.7` `[-1.4, 0.0]` | `+0.4` `[-0.3, 1.1]` |
+
+- The same with samples of `150` and `600` words. Counting only mentions before the other side's first one, guests still
+  gain `+1.0` `[0.5, 1.4]`, but he is ahead by `+0.8` `[0.1, 1.4]`; he usually opens the event.
+- Words never listed before gain most (`+24.7` `[21.2, 28.0]`), words listed for 20 or more earlier speeches least (`+7.9`
+  `[5.7, 10.0]`). Learning which words pay would give the opposite.
+- Words added to a list 6 hours later or more gain as much as its first words (`+1.8` `[-1.9, 5.4]`).
+- The rally puzzle was mostly our forecast. Matched on use at his last 14 rallies, both periods show a jump: campaign `+6.7`
+  `[3.0, 10.5]`, presidency `+10.1` `[7.1, 12.8]`.
+- This does not prove that betting never changes a word: up to `1.1` points at 300 words stays possible, and the guest test
+  does not cover rallies.
+
+### Quote check: a fair rival ties, both together win
+Rival trained on the guests, officials and reporters of his earlier events. AUC against such people, 60 tokens: ours `0.913`
+`[0.891, 0.931]`, rival `0.914` `[0.893, 0.932]`, mean of both `0.953` `[0.934, 0.967]`. The earlier win was over a rival that
+had only seen Biden.
+
+### Mixing with late transcripts
+`27B` + `9B` + memory, gain over the `27B`: next day `+0.0065`, 7 days `+0.0059` `[0.0054, 0.0065]`, 30 days `+0.0054`
+`[0.0050, 0.0057]`, 60 days (official transcripts) `+0.0051` `[0.0048, 0.0054]`.

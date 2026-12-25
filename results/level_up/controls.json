@@ -1,0 +1,469 @@
+{
+ "others_in_the_room": {
+  "events": 112,
+  "words": 3247,
+  "said": {
+   "trump": {
+    "words": 3247,
+    "excess": [
+     1.7,
+     1.3,
+     2.2
+    ]
+   },
+   "others": {
+    "words": 3247,
+    "excess": [
+     1.3,
+     0.5,
+     2.1
+    ]
+   },
+   "guests": {
+    "words": 2696,
+    "excess": [
+     2.2,
+     1.5,
+     3.1
+    ]
+   },
+   "reporters": {
+    "words": 1249,
+    "excess": [
+     1.6,
+     -0.0,
+     3.3
+    ]
+   },
+   "trump minus others": [
+    0.4,
+    -0.3,
+    1.1
+   ],
+   "trump minus guests": [
+    -0.7,
+    -1.4,
+    0.0
+   ],
+   "trump minus reporters": [
+    0.7,
+    -0.8,
+    2.1
+   ]
+  },
+  "lead": {
+   "trump": {
+    "words": 3247,
+    "excess": [
+     1.8,
+     1.4,
+     2.2
+    ]
+   },
+   "others": {
+    "words": 3247,
+    "excess": [
+     0.4,
+     -0.1,
+     1.0
+    ]
+   },
+   "guests": {
+    "words": 2696,
+    "excess": [
+     1.0,
+     0.5,
+     1.4
+    ]
+   },
+   "reporters": {
+    "words": 1249,
+    "excess": [
+     0.3,
+     -0.7,
+     1.4
+    ]
+   },
+   "trump minus others": [
+    1.4,
+    0.7,
+    2.0
+   ],
+   "trump minus guests": [
+    0.8,
+    0.1,
+    1.4
+   ],
+   "trump minus reporters": [
+    1.4,
+    0.1,
+    2.5
+   ]
+  }
+ },
+ "time_on_the_list": {
+  "words": 6722,
+  "speeches_with_late_words": 115,
+  "late_words": 1346,
+  "excess": {
+   "first words": [
+    11.2,
+    8.9,
+    13.5
+   ],
+   "added 6 hours later or more": [
+    16.0,
+    13.1,
+    19.0
+   ]
+  },
+  "late_minus_first_same_speech": [
+   1.8,
+   -1.9,
+   5.4
+  ],
+  "excess_by_time_before_the_day": {
+   "same day": {
+    "speeches": 53,
+    "excess": [
+     15.7,
+     12.6,
+     18.8
+    ]
+   },
+   "under 1 day": {
+    "speeches": 90,
+    "excess": [
+     12.1,
+     9.6,
+     14.4
+    ]
+   },
+   "1-3 days": {
+    "speeches": 54,
+    "excess": [
+     9.7,
+     6.6,
+     12.7
+    ]
+   },
+   "3-7 days": {
+    "speeches": 26,
+    "excess": [
+     12.9,
+     7.6,
+     18.2
+    ]
+   },
+   "over 7 days": {
+    "speeches": 6,
+    "excess": [
+     16.4,
+     8.5,
+     23.4
+    ]
+   }
+  }
+ },
+ "listed_before": {
+  "all": {
+   "never": {
+    "words": 1250,
+    "excess": [
+     24.7,
+     21.2,
+     28.0
+    ]
+   },
+   "1-4": {
+    "words": 1468,
+    "excess": [
+     14.0,
+     11.4,
+     16.6
+    ]
+   },
+   "5-19": {
+    "words": 1824,
+    "excess": [
+     8.2,
+     5.7,
+     10.8
+    ]
+   },
+   "20 or more": {
+    "words": 2180,
+    "excess": [
+     7.9,
+     5.7,
+     10.0
+    ]
+   }
+  },
+  "rallies, campaign": {
+   "never": {
+    "words": 170,
+    "excess": [
+     9.0,
+     2.5,
+     15.7
+    ]
+   },
+   "1-4": {
+    "words": 228,
+    "excess": [
+     2.5,
+     -3.6,
+     8.6
+    ]
+   },
+   "5-19": {
+    "words": 186,
+    "excess": [
+     -13.4,
+     -19.5,
+     -7.1
+    ]
+   },
+   "20 or more": {
+    "words": 61,
+    "excess": [
+     -9.2,
+     -15.2,
+     -1.8
+    ]
+   }
+  },
+  "rallies, presidency": {
+   "never": {
+    "words": 96,
+    "excess": [
+     29.9,
+     20.3,
+     40.0
+    ]
+   },
+   "1-4": {
+    "words": 148,
+    "excess": [
+     11.1,
+     1.0,
+     22.0
+    ]
+   },
+   "5-19": {
+    "words": 330,
+    "excess": [
+     9.1,
+     4.1,
+     14.3
+    ]
+   },
+   "20 or more": {
+    "words": 666,
+    "excess": [
+     8.5,
+     5.1,
+     11.8
+    ]
+   }
+  },
+  "per_tenfold_same_speech": [
+   -8.2,
+   -10.5,
+   -6.1
+  ]
+ },
+ "rally_sources": {
+  "campaign": {
+   "speeches": 37,
+   "archives": {
+    "chronos": 37
+   },
+   "median_words": 11718,
+   "agrees_with_settlement": 0.95,
+   "said_in_transcript": 0.457,
+   "settled_yes": 0.496,
+   "by_platform": {
+    "polymarket": {
+     "words": 645,
+     "excess": [
+      -1.5,
+      -5.0,
+      2.0
+     ]
+    }
+   }
+  },
+  "presidency": {
+   "speeches": 32,
+   "archives": {
+    "dcpd": 32
+   },
+   "median_words": 10849,
+   "agrees_with_settlement": 0.972,
+   "said_in_transcript": 0.454,
+   "settled_yes": 0.467,
+   "by_platform": {
+    "kalshi": {
+     "words": 817,
+     "excess": [
+      10.8,
+      7.3,
+      14.2
+     ]
+    },
+    "kalshi+polymarket": {
+     "words": 117,
+     "excess": [
+      9.6,
+      0.4,
+      19.2
+     ]
+    },
+    "polymarket": {
+     "words": 306,
+     "excess": [
+      10.6,
+      4.8,
+      16.9
+     ]
+    }
+   }
+  }
+ },
+ "others_other_sample_sizes": {
+  "150": {
+   "events": 127,
+   "words": 3662,
+   "said": {
+    "trump": {
+     "words": 3662,
+     "excess": [
+      0.9,
+      0.6,
+      1.2
+     ]
+    },
+    "others": {
+     "words": 3662,
+     "excess": [
+      0.5,
+      -0.0,
+      1.0
+     ]
+    },
+    "guests": {
+     "words": 3310,
+     "excess": [
+      1.2,
+      0.7,
+      1.7
+     ]
+    },
+    "reporters": {
+     "words": 1806,
+     "excess": [
+      0.3,
+      -0.5,
+      1.1
+     ]
+    },
+    "trump minus others": [
+     0.4,
+     -0.0,
+     0.8
+    ],
+    "trump minus guests": [
+     -0.4,
+     -0.9,
+     0.1
+    ],
+    "trump minus reporters": [
+     0.9,
+     0.1,
+     1.6
+    ]
+   }
+  },
+  "600": {
+   "events": 86,
+   "words": 2280,
+   "said": {
+    "trump": {
+     "words": 2280,
+     "excess": [
+      3.7,
+      2.8,
+      4.6
+     ]
+    },
+    "others": {
+     "words": 2280,
+     "excess": [
+      3.3,
+      1.7,
+      4.9
+     ]
+    },
+    "guests": {
+     "words": 1835,
+     "excess": [
+      4.3,
+      2.7,
+      6.0
+     ]
+    },
+    "reporters": {
+     "words": 756,
+     "excess": [
+      4.9,
+      1.5,
+      8.8
+     ]
+    },
+    "trump minus others": [
+     0.4,
+     -0.9,
+     1.7
+    ],
+    "trump minus guests": [
+     -1.0,
+     -2.2,
+     0.4
+    ],
+    "trump minus reporters": [
+     -0.9,
+     -4.3,
+     1.7
+    ]
+   }
+  }
+ },
+ "rallies_without_the_forecast": {
+  "campaign": {
+   "speeches": 37,
+   "words": 389,
+   "median_days_covered_by_last_14_rallies": 21,
+   "said_in_last_14_rallies": 42.4,
+   "said_listed": 46.5,
+   "excess": [
+    6.7,
+    3.0,
+    10.5
+   ]
+  },
+  "presidency": {
+   "speeches": 32,
+   "words": 1073,
+   "median_days_covered_by_last_14_rallies": 104,
+   "said_in_last_14_rallies": 25.6,
+   "said_listed": 46.8,
+   "excess": [
+    10.1,
+    7.1,
+    12.8
+   ]
+  }
+ }
+}
