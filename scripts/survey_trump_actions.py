@@ -12,10 +12,12 @@ import pandas as pd
 from slf.markets.pull import GAMMA, KALSHI, _loads, get_json, kalshi_events
 
 KINDS = [  # the first match counts
+    ("insults, praise, endorsements", r"insult|prais|nickname|endorse|apologi|mock|curse|swear|\bthank|dance|\bsing\b"),
+    ("his companies", r"trump media|\btmtg\b|\bdjt\b|\$trump|world liberty|\bwlfi\b|trump (?:mobile|phone|coin|token|tower|organization)|truth social (?:launch|app|ipo)"),
     ("his words", r"\b(say|says|said|mention|mentions|word|words|announcers)\b"),
     ("post counts", r"truth social|# (?:of )?(?:tweets|posts)|\btweets?\b|\bposts?\b"),
     ("approval and polls", r"approv|favorab|poll(?:s|ing)?\b|silver bulletin"),
-    ("elections", r"\belect|\bwin\b|nominee|primary|electoral|popular vote|inaugurat|margin|swing state|ballot|debate|midterm|senate|house seat"),
+    ("elections", r"\belect|\bwins?\b|\bwon\b|kamala|harris|\bbiden\b|nominee|\d{3}-\d{3}|VP pick|running mate|primary|electoral|popular vote|inaugurat|margin|swing state|ballot|debate|midterm|senate|house seat"),
     ("orders, pardons, vetoes", r"executive order|pardon|commut|veto|sign(?:s|ed)? |proclamation|emergency"),
     ("people in and out", r"cabinet|nominat|appoint|fire[sd]?\b|firing|resign|leave|out (?:as|by)|out of|confirm|replace|step down|secretary|chair\b|attorney general|director"),
     ("tariffs and trade", r"tariff|trade deal|trade war|import"),

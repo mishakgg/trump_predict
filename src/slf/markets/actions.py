@@ -21,7 +21,7 @@ from slf.markets.words import load_events, tokens
 
 FILES = ("sft_train_v2.jsonl", "sft_val_v2.jsonl", "eval_prospective_v2.jsonl")
 MOMENTS = ("day2", "half", "week_left")
-HIS = ("orders, pardons, vetoes", "people in and out", "tariffs and trade", "meetings, calls, travel", "war and foreign policy", "other")
+HIS = ("insults, praise, endorsements", "orders, pardons, vetoes", "people in and out", "tariffs and trade", "meetings, calls, travel", "war and foreign policy", "other")
 STOP = set("""trump trumps donald will would does did do is are was be been being by before after in on of the a an and or to for from with at as than more less least most any
 how many what when which who whom whose first next new this that these those his her its their he she it they us u s united states america american president presidential white house
 january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec day days week weeks month year years end
@@ -145,6 +145,7 @@ def main():
     # the deadline must have passed, or early "yes" answers would be counted while the open "no" ones are still missing
     ok = d["outcome"].notna() & d["token"].notna() & d["start"].notna() & d["end"].notna() & (d["deadline"] < now) & (d["volume"] >= 1000) & (d["deadline"] - d["start"] >= pd.Timedelta(days=4))
     d = d[ok & ~d["kind"].isin(["his words", "post counts"])]
+    kinds, answers = d.set_index("uid")["kind"], d.groupby("event")["uid"].transform("size").set_axis(d["uid"])
     print("settled with a passed deadline", d["kind"].value_counts().to_dict(), flush=True)
     d = pd.concat([g.sample(min(len(g), a.per_kind), random_state=0) for _, g in d.groupby("kind")])
     cache, t0 = a.out / "action_prices.parquet", time.time()
@@ -154,6 +155,8 @@ def main():
         with ThreadPoolExecutor(8) as ex:
             q = pd.DataFrame([x for rows in ex.map(price_rows, d.to_dict("records")) for x in rows])
         q.to_parquet(cache, index=False)
+    q["kind"], q["answers"], q["year"] = q["uid"].map(kinds), q["uid"].map(answers), pd.to_datetime(q["t"], unit="s").dt.year
+    q = q[q["kind"].notna()].reset_index(drop=True)
     print("price rows", len(q), "from", q["uid"].nunique(), "contracts in", round(time.time() - t0), "s", flush=True)
 
     ev, posts = load_events([a.processed / f for f in FILES]), pd.read_parquet(a.processed / "social_clean.parquet")
@@ -172,7 +175,7 @@ def main():
     q["x"], q["days_left"] = logit(q["price"]), np.log1p((q["deadline"] - q["t"]) / 86400)
     print("texts", len(texts), "last", pd.Timestamp(last, unit="s"), flush=True)
 
-    res = {"his_actions": {}, "by_kind": {}, "words_alone": {}}
+    res = {"his_actions": {}, "by_kind": {}, "words_alone": {}, "by_year": {}, "by_answers": {}}
     for name in MOMENTS:
         s = q[(q["moment"] == name)].reset_index(drop=True)
         own = s[s["kind"].isin(HIS)].reset_index(drop=True)
@@ -180,6 +183,8 @@ def main():
         own["with_his_words"] = walk_forward(own, ["x", "days_left", "level", "surge"])
         res["his_actions"][name] = report(own)
         res["by_kind"][name] = {k: report(g) for k, g in s.groupby("kind") if len(g) >= 40}
+        res["by_year"][name] = {str(y): report(g) for y, g in own.groupby("year") if len(g) >= 40}
+        res["by_answers"][name] = {"one yes-or-no question": report(own[own["answers"] == 1]), "several answers": report(own[own["answers"] > 1])}
         third = own["surge"].rank(pct=True)
         res["words_alone"][name] = {k: {"contracts": int(m.sum()), "mean_price": round(float(own.loc[m, "price"].mean()), 3), "happened": round(float(own.loc[m, "outcome"].mean()), 3), "price_minus_outcome": interval((own["price"] - own["outcome"])[m].to_numpy(), own["event"][m].to_numpy())}
                                     for k, m in (("talks about it less than usual", third <= 1 / 3), ("about the same", (third > 1 / 3) & (third <= 2 / 3)), ("more than usual", third > 2 / 3))}
@@ -189,8 +194,11 @@ def main():
         print(name, json.dumps(res["his_actions"][name]))
         for k, v in res["words_alone"][name].items():
             print("   ", k, v)
-    for k, v in res["by_kind"]["half"].items():
-        print("half |", k, v["contracts"], v["events"], "price", v["mean_price"], "happened", v["happened"], v["price_minus_outcome"])
+    for part in ("by_year", "by_answers", "by_kind"):
+        for name in MOMENTS:
+            for k, v in res[part][name].items():
+                w = v.get("recalibrated", {}).get("gain_over_price")
+                print(name, "|", k, v["contracts"], v["events"], "price", v["mean_price"], "happened", v["happened"], v["price_minus_outcome"], "gain", w)
 
 
 if __name__ == "__main__":
