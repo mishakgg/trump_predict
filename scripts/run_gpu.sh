@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GPU runs for ideas 2, 4, 6, 7, 8. Needs an 80 GB A100 (or G4) for the 27B and the simulations.
+# GPU runs for ideas 2, 4, 6, 7, 8. An L4 (24 GB) scores tokens in 4-bit; the simulations need an A100 or G4.
 # Usage: bash scripts/run_gpu.sh <stage> [stage ...]     stages: vllm others losses9 losses27 reports sims bert
 # Reads data/ and outputs/checkpoints; writes only to outputs/eval/level_up and data/markets. Finished speeches are skipped on a rerun.
 set -uo pipefail
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 export PYTHONPATH=src PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_DISABLE_PROGRESS_BARS=1 PYTHONUNBUFFERED=1
 P=$R/data/processed; C=$R/outputs/checkpoints; M=$R/data/markets; E=$R/outputs/eval/level_up; V=${VLLM_PYTHON:-/content/vllm_env/bin/python}
 mkdir -p "$E"
-quiet() { grep --line-buffered -vE "HTTP Request|FutureWarning|warnings.warn|HF_TOKEN|Loading weights" || true; }
+quiet() { grep --line-buffered -vE "HTTP Request|FutureWarning|warnings.warn|HF_TOKEN|Loading weights|[1-9] of|[1-9]/[0-9]+ " || true; }  # every tenth speech is enough
 say() { echo "=== $(date -u +%H:%M) UTC | $*" | tee -a "$E/progress.log"; }
 stage() { local name=$1; shift; say "$name"; "$@" 2>&1 | quiet; local st=${PIPESTATUS[0]}; [ "$st" = 0 ] || say "FAILED: $name"; return "$st"; }
 adapter() { for a in best_adapter final_adapter; do [ -d "$1/$a" ] && { echo "$1/$a"; return; }; done; echo "missing adapter in $1" >&2; exit 1; }
@@ -17,7 +17,12 @@ A27=$(adapter "$C/v3_sft_qwen35_27b") || exit 1
 TEST=$P/eval_prospective_v2.jsonl; VAL=$P/sft_val_v2.jsonl; TRAIN=$P/sft_train_v2.jsonl
 N_TEST=${N_TEST:-150}; N_VAL=${N_VAL:-60}; N_OTHERS=${N_OTHERS:-120}; N_SPEECHES=${N_SPEECHES:-40}; N_SIMS=${N_SIMS:-64}; SIM_MINUTES=${SIM_MINUTES:-90}
 M9=(--model-id "${BASE9:-Qwen/Qwen3.5-9B-Base}"); M27=(--model-id "${BASE27:-Qwen/Qwen3.5-27B}"); W=${WORK:-/content}
-score() { local out=$1 file=$2 n=$3; shift 3; stage "token losses $out" python -m slf.eval.token_losses score --speeches "$file" --max-docs "$n" --out-dir "$E/$out" "$@"; }
+# 24 GB cards: 4-bit weights for every model, so the comparisons stay like for like. Outputs go to folders of their own.
+GB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | awk '{print int($1/1000)}'); GB=${GB:-0}
+PREC=${PREC:-$([ "$GB" -ge 40 ] && echo bf16 || echo 4bit)}
+[ "$PREC" = 4bit ] && { python -c "import bitsandbytes" 2>/dev/null || pip install -q bitsandbytes; }
+echo "GPU memory ${GB} GB, precision $PREC"
+score() { local out=$1 file=$2 n=$3; shift 3; stage "token losses $out" python -m slf.eval.token_losses score --speeches "$file" --max-docs "$n" --out-dir "$E/$out" --precision "$PREC" "$@"; }
 
 for s in "$@"; do case $s in
 vllm)
@@ -46,6 +51,7 @@ reports)
   stage "quote check" python -m slf.eval.quote_check --trump "$E/base9_test" "$E/9b_test" --others biden="$E/base9_biden,$E/9b_biden" same_events="$E/base9_same_events,$E/9b_same_events" \
     --style-trump "$VAL" --style-others "$E/biden_style_train.jsonl" --out "$E/quote_check.json" ;;
 sims)
+  [ "$GB" -ge 40 ] || [ "${BACKEND:-vllm}" = torch ] || { say "sims need a GPU with at least 40 GB, this one has $GB; skipped"; continue; }
   S=(--speeches "$E/sim_ids.jsonl" --history "$VAL" "$TRAIN" "${M9[@]}" --adapter "$A9" --merged-dir $W/merged_9b --out-dir "$E/sims_9b" --min-words 300 --n-sims "$N_SIMS")
   [ -s "$E/sim_ids.txt" ] || stage "speeches with markets" python -m slf.markets.from_sims pick --matched "$M/matched_markets_both.parquet" --processed "$P" --out "$E/sim_ids.txt" --max-speeches "$N_SPEECHES" || continue
   stage "merge the adapter" python -m slf.sim.simulate "${S[@]}" --merge-only || continue
