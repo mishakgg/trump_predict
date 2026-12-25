@@ -31,16 +31,19 @@ def kind(title: str) -> str:
 
 def polymarket() -> pd.DataFrame:
     seen = {}
-    for tag in ("trump", "trump-presidency", "trump-administration", "donald-trump", "trump-cabinet", "tariffs", "truth-social"):
+    for tag in ("trump", "trump-presidency", "donald-trump", "trump-cabinet", "tariffs", "truth-social"):
         for closed in ("true", "false"):
-            offset = 0
-            while True:  # pages can be short before the last one
-                page = get_json(f"{GAMMA}/events", {"tag_slug": tag, "closed": closed, "limit": 100, "offset": offset, "order": "id", "ascending": "true"}) or []
-                seen.update({str(e["id"]): e for e in page})
-                offset += len(page)
-                if not page:
-                    break
-            print(tag, closed, offset, flush=True)
+            ids = {}
+            for ascending in ("true", "false"):  # the site stops at 2,100 events, so read from both ends
+                offset = 0
+                while True:
+                    page = get_json(f"{GAMMA}/events", {"tag_slug": tag, "closed": closed, "limit": 100, "offset": offset, "order": "id", "ascending": ascending}) or []
+                    ids.setdefault(ascending, set()).update(str(e["id"]) for e in page)
+                    seen.update({str(e["id"]): e for e in page})
+                    offset += len(page)
+                    if not page:
+                        break
+            print(tag, closed, len(ids["true"] | ids["false"]), "events", "complete" if ids["true"] & ids["false"] or not ids["true"] else "GAP IN THE MIDDLE", flush=True)
     rows = []
     for e in seen.values():
         title = str(e.get("title") or "")
