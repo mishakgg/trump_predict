@@ -33,11 +33,14 @@ def polymarket() -> pd.DataFrame:
     seen = {}
     for tag in ("trump", "trump-presidency", "trump-administration", "donald-trump", "trump-cabinet", "tariffs", "truth-social"):
         for closed in ("true", "false"):
-            for offset in range(0, 20000, 100):
+            offset = 0
+            while True:  # pages can be short before the last one
                 page = get_json(f"{GAMMA}/events", {"tag_slug": tag, "closed": closed, "limit": 100, "offset": offset, "order": "id", "ascending": "true"}) or []
                 seen.update({str(e["id"]): e for e in page})
-                if len(page) < 100:
+                offset += len(page)
+                if not page:
                     break
+            print(tag, closed, offset, flush=True)
     rows = []
     for e in seen.values():
         title = str(e.get("title") or "")
