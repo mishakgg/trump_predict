@@ -8,6 +8,8 @@
   overfit   the encoder must overfit 50 posts, otherwise the wiring is wrong
   train     the encoder, and a placebo with the same parameters trained on contexts from other times
   eval      all arms on val and on the later test period, with day-level confidence intervals
+  adapted   does text context still help once the model knows the style of posts? The placebo encoder supplies the
+            style: it was trained on posts but has seen no usable context
   credit    gate-path credits against exact Shapley values
   rl        search agents trained with each credit rule at equal forecaster compute
 Stage `rl` runs only if the encoder passes its gate, unless --force-rl is given.
@@ -33,7 +35,7 @@ from slf.bridge.store import SOURCES, EventStore, Target, assert_no_leak, build_
 from slf.bridge.train import Memory, Prompter, cluster_ratio_ci, recent_posts, score_arm, train_bridge, wrong_pool
 
 logger = logging.getLogger("slf.bridge")
-STAGES = ("data", "headroom", "sources", "overfit", "train", "eval", "credit", "rl")
+STAGES = ("data", "headroom", "sources", "overfit", "train", "eval", "adapted", "credit", "rl")
 SFT_ADAPTER = "outputs/checkpoints/sft_qwen35_4b/final_adapter"
 
 
@@ -184,6 +186,21 @@ class Pilot:
         out["gate_passed"] = all(out["val"]["gains"][k]["lo"] > 0 for k in need)
         out["useful_on_top_of_posts"] = all(out[s]["gains"]["posts+encoder over posts+placebo"]["lo"] > 0 for s in ("val", "test"))
         return out
+
+    def adapted(self) -> Any:
+        fake, _ = load_bridge(self.out / "placebo/best.pt", self.lm.device)
+        s = self.store
+        style = {"bridge": fake, "memory": self.memory, "pool": lambda t: wrong_pool(s, t), "max_header": 6144}
+        posts = lambda ts: s.search("post", ts, 14.0, 16)
+        text = {
+            "style": lambda t: [],
+            "style+posts16": lambda t: posts(t.ts),
+            "style+posts16_wrong": lambda t: posts(wrong_pool(s, t)[1]),
+            "style+posts16+news": lambda t: posts(t.ts) + s.search("news", t.ts, 3.0, 10),
+        }
+        pairs = [("style+posts16", "style"), ("style+posts16_wrong", "style"), ("style+posts16", "style+posts16_wrong"),
+                 ("style+posts16+news", "style+posts16")]
+        return self.compare(self.val, {k: {**style, "text": f} for k, f in text.items()}, pairs, "adapted_val")
 
     def credit(self) -> Any:
         bridge, _ = load_bridge(self.out / "real/best.pt", self.lm.device)
