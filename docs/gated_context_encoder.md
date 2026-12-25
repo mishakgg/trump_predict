@@ -1,8 +1,7 @@
 # Gated context encoder and credit for a search agent
 
-Code: `src/slf/bridge/`. Run: `notebooks/05_gated_context_encoder.ipynb`. Status: built and tested on
-CPU with a tiny random Qwen3.5. The first
-Colab run finished `headroom` and then ran out of memory in training (fixed by recomputing layers).
+Code: `src/slf/bridge/`. Run: `notebooks/05_gated_context_encoder.ipynb`. **Status (2026-12-25): the encoder
+failed its gate and the RL stage was not run.**
 
 ## Why this, given the negative selector results
 
@@ -66,6 +65,54 @@ than the 0.9668 of the same 16 posts plus all other sources (`sources` stage).
 | all three | -0.0028 [-0.0040, -0.0017] |
 
 The v1 4B was never trained to read these sources as text, so this does not rule out that the encoder can use them.
+
+## Encoder result (v1 4B, 2 epochs on 8,986 posts, 500 posts per split)
+
+| Arm | val BPB | test BPB |
+|---|---|---|
+| no context | 1.0083 | 1.0311 |
+| 16 recent posts as text | 0.9640 | 0.9768 |
+| encoder | 0.8435 | 0.8803 |
+| encoder, context from wrong dates | 0.8431 | 0.8805 |
+| **placebo** (trained on wrong-date context) | 0.8412 | 0.8787 |
+| 8 posts as text + encoder | 0.8255 | 0.8498 |
+| 8 posts as text + placebo | 0.8236 | 0.8494 |
+| 16 posts as text + encoder | **0.8105** | **0.8322** |
+
+| Comparison | val | test |
+|---|---|---|
+| encoder over no context | +0.1648 [+0.1499, +0.1806] | +0.1508 [+0.1399, +0.1623] |
+| encoder over 16 posts as text | +0.1206 [+0.1085, +0.1338] | +0.0965 [+0.0846, +0.1088] |
+| **encoder over placebo** | **-0.0023 [-0.0031, -0.0014]** | **-0.0016 [-0.0024, -0.0008]** |
+| encoder over itself with wrong dates | -0.0004 [-0.0006, -0.0001] | +0.0002 [+0.0000, +0.0004] |
+
+The encoder ignores its context. Its whole gain is adaptation to how posts are written, which the v1 4B was never trained
+on. Without the placebo this would have looked like a 0.16 BPB win for the architecture. One seed; the overfit check
+passed, so the parts are connected, but memorising 50 posts does not show that the encoder reads content.
+
+The credit check was stopped: credits for a context that has no effect are noise.
+
+### Does context still matter once the style is learned? (`adapted`, val, placebo as style adapter)
+
+| Arm | BPB | Comparison |
+|---|---|---|
+| style only | 0.8412 | - |
+| style + 16 posts as text | **0.8091** | +0.0321 [+0.0267, +0.0380] over style |
+| style + 16 posts from wrong dates | 0.8358 | +0.0054 [+0.0033, +0.0075] over style |
+| style + 16 posts + news | 0.8101 | -0.0011 [-0.0016, -0.0005] over style + 16 posts |
+
+Right-date posts beat wrong-date posts by +0.0268 [+0.0214, +0.0325]. So useful context exists, and the encoder missed
+it: the failure is in the encoder, not in the data. The model reads posts as text; compressing each into 8 vectors, with
+this much training, did not work. News as text adds nothing in either test.
+
+### Consequences
+
+1. Train a LoRA on single posts with recent posts as text in the header. It should replace the bridge: a normal adapter
+   can learn the style, and text already delivers the context. Keep it separate from the speech model, because adding
+   Truth Social days to the training data made speeches worse (`v3_full`).
+2. Do not run the search agent on this encoder. A selector would have to beat "the most recent 16", so first test whether
+   more posts keep helping (8 to 16 posts gained about 0.015).
+3. Revisit the encoder only on top of a post-adapted model. Style is then no longer the easiest thing to learn.
 
 ## Credit rules for the search agent
 
