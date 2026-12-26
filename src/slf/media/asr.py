@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 
 from slf.media.discover import _read_jsonl
-from slf.media.download import audio_path
+from slf.media.download import audio_path, priority_key
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +62,16 @@ def read_json_gz(path: Path) -> Dict[str, Any]:
 
 class Transcriber:
     def __init__(self, model: str = "large-v3", compute_type: str = "float16", batch_size: int = 16,
-                 diarization_model: str = "pyannote/speaker-diarization-3.1", hf_token: Optional[str] = None):
+                 diarization_model: Optional[str] = None, hf_token: Optional[str] = None):
         import torch
         from faster_whisper import BatchedInferencePipeline, WhisperModel
         from pyannote.audio import Pipeline
 
+        if diarization_model is None:
+            # pyannote.audio 4.x loads community-1 (its 3.1 config also fetches files from that gated repo)
+            import importlib.metadata as md
+            major = int(md.version("pyannote.audio").split(".")[0])
+            diarization_model = "pyannote/speaker-diarization-community-1" if major >= 4 else "pyannote/speaker-diarization-3.1"
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model_name, self.diar_name, self.batch_size = model, diarization_model, batch_size
         whisper = WhisperModel(model, device=self.device, compute_type=compute_type if self.device == "cuda" else "int8")
@@ -141,7 +146,14 @@ def run(media_dir: Path, shard: int = 0, num_shards: int = 1, model: str = "larg
     wall time minus 1.5x the longest file so far, so a time-limited session (Kaggle: 12 h) ends cleanly."""
     t_start = time.perf_counter()
     rows = [r for r in _read_jsonl(media_dir / "downloads.jsonl") if r.get("status") == "ok"]
+    cands = {r["media_id"]: r for r in _read_jsonl(media_dir / "candidates.jsonl")}
     mids = sorted({r["media_id"] for r in rows})
+    if cands:  # only recordings that still pass the catalog rules (see discover --refilter)
+        n0 = len(mids)
+        mids = [m for m in mids if (cands.get(m) or {}).get("approved")]
+        if len(mids) < n0:
+            logger.info("Skipping %d downloaded recordings that are no longer approved", n0 - len(mids))
+        mids.sort(key=lambda m: priority_key(cands[m]))
     if only:
         mids = [m for m in mids if m in set(only)]
     todo = [m for m in mids if in_shard(m, shard, num_shards) and not asr_path(media_dir, m).exists()

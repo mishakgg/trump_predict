@@ -28,6 +28,24 @@ from slf.media.discover import BLOCK_MARKERS, USER_AGENT, BlockedError, _read_js
 logger = logging.getLogger(__name__)
 
 
+SPLIT_RANK = {"train": 0, "val": 1, "test_prospective": 2, None: 3, "excluded_buffer": 4}
+
+
+def priority_key(rec: Dict[str, Any]) -> tuple:
+    """Order of work: tier, then training-period recordings (they can enter training), then newest first.
+
+    Evaluation-period recordings only feed the extra held-out set, so they come after. The first Kaggle run
+    (25 Dec 2026) went newest first and spent its whole 150-hour budget on Nov-Dec 2026 episodes.
+    """
+    from slf.data.clean_dedup import assign_split
+
+    pub = str(rec.get("published_utc") or "")
+    split = assign_split(pub) if pub else None
+    if pub and split is None:
+        split = "train"  # before June 2015: the pre-2015 arm, still training data
+    return (int(rec.get("tier", 9)), SPLIT_RANK.get(split, 3), "".join(chr(255 - ord(c)) for c in pub))
+
+
 def audio_path(out_dir: Path, mid: str) -> Path:
     return out_dir / "audio" / mid[:2] / f"{mid}.opus"
 
@@ -78,15 +96,17 @@ def fetch_youtube(url: str, tmp_dir: Path) -> Path:
 
 
 def download_all(out_dir: Path, tiers: List[int], max_hours: Optional[float] = None, sleep_s: float = 8.0,
-                 only: Optional[List[str]] = None) -> Dict[str, Any]:
+                 only: Optional[List[str]] = None, splits: Optional[List[str]] = None) -> Dict[str, Any]:
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg is not installed")
     rows = [r for r in _read_jsonl(out_dir / "candidates.jsonl") if r.get("approved") and int(r.get("tier", 9)) in tiers]
     if only:
         rows = [r for r in rows if r["media_id"] in set(only)]
     # Cheapest information first: government footage, then the newest long-form media.
-    rows.sort(key=lambda r: r.get("published_utc") or "", reverse=True)
-    rows.sort(key=lambda r: int(r.get("tier", 9)))  # stable: tier first, newest first within a tier
+    if splits:
+        from slf.data.clean_dedup import assign_split
+        rows = [r for r in rows if (assign_split(str(r.get("published_utc") or "")) or "train") in set(splits)]
+    rows.sort(key=priority_key)
     log_path = out_dir / "downloads.jsonl"
     done = {r["media_id"] for r in _read_jsonl(log_path) if r.get("status") == "ok"}
     session = requests.Session()
@@ -147,8 +167,10 @@ def main() -> None:
     p.add_argument("--max-hours", type=float, default=None)
     p.add_argument("--sleep", type=float, default=8.0)
     p.add_argument("--only", nargs="+", default=None, help="Only these media ids")
+    p.add_argument("--splits", nargs="+", default=None, choices=["train", "val", "test_prospective", "excluded_buffer"],
+                   help="Only recordings published in these splits (default: all, training period first)")
     a = p.parse_args()
-    print(json.dumps(download_all(a.out_dir, a.tiers, a.max_hours, a.sleep, a.only), indent=2))
+    print(json.dumps(download_all(a.out_dir, a.tiers, a.max_hours, a.sleep, a.only, a.splits), indent=2))
 
 
 if __name__ == "__main__":

@@ -47,6 +47,15 @@ OTHER_TRUMPS = (
 )
 # Episodes about him rather than with him.
 ABOUT_NOT_WITH = r"\b(?:on|about|vs\.?|versus|after|without|against|debunk\w*|why|how)\s+(?:donald\s+)?trump\b"
+# Signs that he is actually on the episode. Daily talk and radio shows put "Trump" in many titles because
+# they talk about him; on the first Kaggle run (25 Dec 2026) the title rule alone kept 3,911 episodes.
+_NAME = r"(?:president\s+|former\s+president\s+)?(?:donald\s+(?:j\.?\s+)?)?trump"
+WITH_HIM = (
+    rf"(?:^|[-\u2013\u2014|:#]\s*|\bw/\s*|\bft\.?\s+|\bfeat\.?\s+|\bfeaturing\s+|\bguest:?\s+)(?:\d+\s*[-:]\s*)?{_NAME}\s*(?:$|[|:\-\u2013\u2014(\[])"
+    rf"|\b(?:with|joins?|joined\s+by|interviews?|sits?\s+down\s+with|one[- ]on[- ]one\s+with|speaks?\s+with|talks?\s+(?:to|with)|conversation\s+with)\s+{_NAME}\b"
+    rf"|\b{_NAME}\s+(?:joins|calls\s+in|sits\s+down|speaks\s+(?:to|with)|talks\s+(?:to|with)|interview|exclusive|on\s+the\s+(?:show|line|phone))\b"
+    r"|\b(?:full|exclusive|entire|complete)\s+interview\b|\binterview\s+with\b"
+)
 
 
 @dataclass(frozen=True)
@@ -63,6 +72,7 @@ class Source:
     date_from: str = "2011-01-01"
     date_to: str = "2100-01-01"
     require_trump_in_title: bool = True
+    require_with_him: bool = False  # podcasts and radio: the title must show he is on (WITH_HIM)
     title_must: Optional[str] = None  # extra pattern on top of the Trump pattern
     needs_review: bool = False
     note: str = ""
@@ -80,6 +90,7 @@ def _pod(name: str, **kw) -> Source:
     kw.setdefault("medium", "podcast")
     kw.setdefault("genre_hint", "INTERVIEW")
     kw.setdefault("min_minutes", 12.0)
+    kw.setdefault("require_with_him", kw.get("title_must") is None)
     return Source(source_id=sid, kind="podcast", target=name, **kw)
 
 
@@ -172,6 +183,7 @@ _TRUMP_RE = re.compile(TRUMP_TITLE, re.I)
 _EDIT_RE = re.compile(IMITATION_OR_EDIT, re.I)
 _FAMILY_RE = re.compile(OTHER_TRUMPS, re.I)
 _ABOUT_RE = re.compile(ABOUT_NOT_WITH, re.I)
+_WITH_RE = re.compile(WITH_HIM, re.I)
 
 
 def title_reason(title: str, source: Source) -> Optional[str]:
@@ -189,6 +201,8 @@ def title_reason(title: str, source: Source) -> Optional[str]:
         r"\b(?:with|ft\.?|feat\.?|featuring|interview|joins|president\s+trump\s*[:|-])", t, re.I
     ):
         return "about_not_with"
+    if source.require_with_him and not _WITH_RE.search(t):
+        return "no_sign_he_is_on"
     return None
 
 

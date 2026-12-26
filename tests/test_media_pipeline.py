@@ -258,3 +258,42 @@ def test_app_debates_enter_v4_as_human_transcripts(tmp_path: Path) -> None:
     assert len(docs) == 1 and docs[0]["genre"] == "DEBATE" and docs[0]["media"]["kind"] == "human_transcript"
     turns = json.loads(docs[0]["turns_json"])
     assert [t["speaker"] for t in turns] == ["OTHER", "TRUMP", "OTHER"]
+
+
+def test_talk_show_titles_need_sign_he_is_on() -> None:
+    radio = catalog.by_id()["pod_the_sean_hannity_show"]
+    assert radio.require_with_him
+    on = ["#2219 - Donald Trump", "Donald Trump | This Past Weekend w/ Theo Von #524", "President Trump Joins Hugh Hewitt",
+          "Hour 2: President Trump joins the show", "EXCLUSIVE: President Trump sits down with Sean",
+          "Full Send Podcast ft. Donald Trump", "Trump calls in to talk tariffs"]
+    off = ["Trump's tariffs are crushing markets", "Trump fires back at critics", "Trump, Iran and the economy",
+           "Kirk: Trump is right about Greenland"]
+    for t in on:
+        assert catalog.title_reason(t, radio) is None, t
+    for t in off:
+        assert catalog.title_reason(t, radio) == "no_sign_he_is_on", t
+    gov = catalog.by_id()["yt_whitehouse"]
+    assert not gov.require_with_him and catalog.title_reason("President Trump Delivers Remarks", gov) is None
+
+
+def test_priority_and_refilter(tmp_path: Path) -> None:
+    from slf.media.discover import refilter
+    from slf.media.download import priority_key
+
+    rows = [{"media_id": "new", "tier": 2, "published_utc": "2026-12-20T00:00:00Z"},
+            {"media_id": "old", "tier": 2, "published_utc": "2018-01-01T00:00:00Z"},
+            {"media_id": "mid", "tier": 2, "published_utc": "2024-10-26T00:00:00Z"},
+            {"media_id": "val", "tier": 2, "published_utc": "2025-12-01T00:00:00Z"},
+            {"media_id": "gov", "tier": 1, "published_utc": "2026-12-01T00:00:00Z"}]
+    assert [r["media_id"] for r in sorted(rows, key=priority_key)] == ["gov", "mid", "old", "val", "new"]
+
+    cands = [{"media_id": "a", "source_id": "pod_the_sean_hannity_show", "title": "Trump fires back at critics",
+              "duration_s": 3600, "published_utc": "2024-01-01T00:00:00Z", "approved": True},
+             {"media_id": "b", "source_id": "pod_the_sean_hannity_show", "title": "President Trump joins Sean",
+              "duration_s": 3600, "published_utc": "2024-01-02T00:00:00Z", "approved": True}]
+    with (tmp_path / "candidates.jsonl").open("w") as f:
+        f.writelines(json.dumps(c) + "\n" for c in cands)
+    rep = refilter(tmp_path)
+    assert rep["approved"] == 1 and rep["dropped"] == {"no_sign_he_is_on": 1}
+    back = {r["media_id"]: r for r in map(json.loads, (tmp_path / "candidates.jsonl").open())}
+    assert back["a"]["approved"] is False and back["a"]["dropped_reason"] == "no_sign_he_is_on" and back["b"]["approved"]
