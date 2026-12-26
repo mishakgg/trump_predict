@@ -127,6 +127,19 @@ if the projection exceeds `MAX_ASR_CU` (default 60).
 | ASR + diarization, 500 h of audio | 30-60x realtime on an L4: about 10-20 L4 hours, 25-50 Colab units. On Kaggle's free T4s, about a week of the weekly quota with two shards |
 | 4B pilots | Two runs on the 20% subsets, a few Colab units each, plus scoring |
 
+## First Kaggle run, 25 December 2026
+
+- Discovery kept 3,911 podcast and radio episodes (4,437 hours): daily talk shows put "Trump" in many titles
+  because they talk about him. Podcast and radio titles must now also show that he is on (`catalog.WITH_HIM`:
+  his name as a title segment, "joins", "calls in", "interview with", ...). `discover --refilter` applies a rule
+  change to an existing list without listing the feeds again.
+- Downloads went newest first and spent the 150-hour budget on November-December 2026 episodes, which can only
+  enter the extra evaluation set. Work is now ordered tier, then training period, then newest
+  (`download.priority_key`), and `download --splits train` restricts it.
+- Transcription failed at once: pyannote.audio 4.2 fetches files from the gated
+  `pyannote/speaker-diarization-community-1` repo. `asr` now loads that model on pyannote 4.
+- `asr` transcribes only recordings that are still approved.
+
 ## Transcribing on Kaggle
 
 `notebooks/08_kaggle_asr.ipynb` runs only step 3 (asr), one process per T4. It costs no Colab units.
@@ -145,8 +158,9 @@ if the projection exceeds `MAX_ASR_CU` (default 60).
 
 ## What Miko has to do
 
-1. On Hugging Face, accept the terms of `pyannote/speaker-diarization-3.1` and
-   `pyannote/segmentation-3.0`, and add a read token to Colab Secrets as `HF_TOKEN`.
+1. On Hugging Face, accept the terms of `pyannote/speaker-diarization-community-1` (pyannote.audio 4),
+   `pyannote/speaker-diarization-3.1` and `pyannote/segmentation-3.0`, and add a read token to Colab or
+   Kaggle Secrets as `HF_TOKEN`.
 2. Run discovery and download on his own computer (commands in notebook 07). Then mark the search
    hits in `review.csv` and run `discover --apply-review` and `download` again.
 3. Run notebook 07, Part A, then Part B. Or transcribe on Kaggle with notebook 08 first, then run Part A

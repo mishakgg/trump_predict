@@ -349,6 +349,38 @@ def apply_review(out_dir: Path) -> Dict[str, int]:
     return {"reviewed": len(decided), "approved": n}
 
 
+def refilter(out_dir: Path) -> Dict[str, Any]:
+    """Apply the current catalog rules to an existing candidates.jsonl, without listing sources again.
+
+    Items that now fail get approved=false and a drop reason; nothing is deleted, so a rule change is
+    reversible. Search-seed items keep their review decision.
+    """
+    known = by_id()
+    path = out_dir / "candidates.jsonl"
+    rows = _read_jsonl(path)
+    reasons: Counter = Counter()
+    for r in rows:
+        src = known.get(r.get("source_id"))
+        why = _drop_reason(r, src) if src is not None else "source_not_in_catalog"
+        if why:
+            r["approved"], r["dropped_reason"] = False, why
+            reasons[why] += 1
+        else:
+            r.pop("dropped_reason", None)
+            if not r.get("needs_review"):
+                r["approved"] = True
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    tmp.replace(path)
+    kept = [r for r in rows if r.get("approved")]
+    return {"candidates": len(rows), "approved": len(kept),
+            "approved_hours": round(sum(float(r.get("duration_s") or 0) for r in kept) / 3600, 1),
+            "dropped": dict(reasons),
+            "approved_by_source": dict(Counter(r["source_id"] for r in kept))}
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -358,7 +390,11 @@ def main() -> None:
     p.add_argument("--max-per-source", type=int, default=None)
     p.add_argument("--sleep", type=float, default=1.5)
     p.add_argument("--apply-review", action="store_true")
+    p.add_argument("--refilter", action="store_true", help="Re-apply title rules to candidates.jsonl")
     a = p.parse_args()
+    if a.refilter:
+        print(json.dumps(refilter(a.out_dir), indent=2))
+        return
     if a.apply_review:
         print(json.dumps(apply_review(a.out_dir)))
         return
