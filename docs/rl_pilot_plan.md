@@ -257,7 +257,7 @@ Apply the decision gate (§4.6) after A1–A3. Run A4 only if A passes.
 ### Step 9 — Arm C (only if compute remains)
 - First train a **BCE head** on the frozen SFT model: pooled hidden state at checkpoint *t* → K keyword-mention probabilities. This is cheap and sets the bar.
 - Then GRPO on the 4B LoRA: a rationale of at most 128 tokens, then K probabilities. Reward = −mean Brier score over K. A KL penalty to the SFT model with β ≈ 0.05. Same grouped advantages.
-- **Keywords:** a fixed list of K = 20–30 terms, chosen from training-split frequency or historical mention-market terms. Label = the term appears in the speech remainder after *t*.
+- **Keywords:** a fixed list of K = 20–30 terms, chosen from training-split frequency. Label = the term appears in the speech remainder after *t*.
 - **Pass only if** it beats BCE head + post-hoc calibrator on both Brier score and ECE.
 
 ---

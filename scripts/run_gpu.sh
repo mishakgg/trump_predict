@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # GPU runs for ideas 2, 4, 6, 7, 8. An L4 (24 GB) scores tokens in 4-bit; the simulations need an A100 or G4.
-# Usage: bash scripts/run_gpu.sh <stage> [stage ...]     stages: vllm others losses9 losses27 reports sims bert
-# Reads data/ and outputs/checkpoints; writes only to outputs/eval/level_up and data/markets. Finished speeches are skipped on a rerun.
+# Usage: bash scripts/run_gpu.sh <stage> [stage ...]     stages: vllm others losses9 losses27 reports sims
+# Reads data/ and outputs/checkpoints; writes only to outputs/eval/level_up. Finished speeches are skipped on a rerun.
 set -uo pipefail
 R=${ROOT:-/content/drive/MyDrive/speaker-language-forecasting}
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_DISABLE_PROGRESS_BARS=1 PYTHONUNBUFFERED=1
-P=$R/data/processed; C=$R/outputs/checkpoints; M=$R/data/markets; E=$R/outputs/eval/level_up; V=${VLLM_PYTHON:-/content/vllm_env/bin/python}
+P=$R/data/processed; C=$R/outputs/checkpoints; E=$R/outputs/eval/level_up; V=${VLLM_PYTHON:-/content/vllm_env/bin/python}
 mkdir -p "$E"
 quiet() { grep --line-buffered -vE "HTTP Request|FutureWarning|warnings.warn|HF_TOKEN|Loading weights|[1-9] of|[1-9]/[0-9]+ " || true; }  # every tenth speech is enough
 say() { echo "=== $(date -u +%H:%M) UTC | $*" | tee -a "$E/progress.log"; }
@@ -54,19 +54,13 @@ reports)
     --style-trump "$VAL" --style-others "$E/biden_style_train.jsonl" --out "$E/quote_check.json" ;;
 sims)
   [ "$GB" -ge 40 ] || [ "${BACKEND:-vllm}" = torch ] || { say "sims need a GPU with at least 40 GB, this one has $GB; skipped"; continue; }
-  S=(--speeches "$E/sim_ids.jsonl" --history "$VAL" "$TRAIN" "${M9[@]}" --adapter "$A9" --merged-dir $W/merged_9b --out-dir "$E/sims_9b" --min-words 300 --n-sims "$N_SIMS")
-  [ -s "$E/sim_ids.txt" ] || stage "speeches with markets" python -m slf.markets.from_sims pick --matched "$M/matched_markets_both.parquet" --processed "$P" --out "$E/sim_ids.txt" --max-speeches "$N_SPEECHES" || continue
+  # Transcript titles are written after the event, so the model does not see them.
+  S=(--speeches "$TEST" --n-speeches "$N_SPEECHES" --drop-title --history "$VAL" "$TRAIN" "${M9[@]}" --adapter "$A9" --merged-dir $W/merged_9b --out-dir "$E/sims_9b" --min-words 300 --n-sims "$N_SIMS")
   stage "merge the adapter" python -m slf.sim.simulate "${S[@]}" --merge-only || continue
-  stage "count tokens" python -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --dry-run || continue
-  stage "simulate" "$V" -m slf.sim.simulate "${S[@]}" --doc-ids "$E/sim_ids.txt" --backend "${BACKEND:-vllm}" --max-minutes "$SIM_MINUTES"
+  stage "count tokens" python -m slf.sim.simulate "${S[@]}" --dry-run || continue
+  stage "simulate" "$V" -m slf.sim.simulate "${S[@]}" --backend "${BACKEND:-vllm}" --max-minutes "$SIM_MINUTES"
   ls "$E"/sims_9b/*.jsonl.gz > /dev/null 2>&1 || { say "no simulations, skipping their reports"; continue; }
-  stage "simulations to contracts" python -m slf.markets.from_sims convert --matched "$M/matched_markets_both.parquet" --processed "$P" --sims "$E/sims_9b" --out "$M/sims.parquet"
-  [ -f "$M/same_forecast_pairs_both.parquet" ] && stage "do simulations prefer listed words" python -m slf.markets.from_sims explain --pairs "$M/same_forecast_pairs_both.parquet" --sims "$E/sims_9b" --out "$E/sims_9b_listed_words.json"
-  stage "simulations against mention rates" python -m slf.sim.score --speeches "$TEST" --history "$VAL" "$TRAIN" --terms results/corpus_audits/keyword_bank.json --sims "$E/sims_9b" --min-words 300 --out "$E/sims_9b_report.json"
-  stage "market benchmark with simulations" bash scripts/run_markets.sh bench ;;
-bert)
-  [ -f "$M/sims.parquet" ] || stage "market benchmark with public titles" bash scripts/run_markets.sh bench
-  stage "listing test with the similar-word control" bash scripts/run_markets.sh listing ;;
+  stage "simulations against mention rates" python -m slf.sim.score --speeches "$TEST" --history "$VAL" "$TRAIN" --terms results/corpus_audits/keyword_bank.json --sims "$E/sims_9b" --min-words 300 --out "$E/sims_9b_report.json" ;;
 *) echo "unknown stage $s"; exit 1 ;;
 esac; done
 say "done: $*"

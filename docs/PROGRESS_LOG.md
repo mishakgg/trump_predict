@@ -155,43 +155,12 @@ Results will be appended here and committed to GitHub as each stage completes:
 
 ---
 
-## 2026-12-25: Word markets, header gains, quote check, model mixing
+## 2026-12-25: Header gains, quote check, model mixing
 
-Results only. The code and full write-ups are in PR #20 (`docs/word_markets.md`) and PR #23 (`docs/extensions.md`).
-Raw reports: `results/level_up/`. Intervals are 95% and resample whole speeches or events. The model runs used an L4 with
+Results only. The code and full write-up are in PR #23 (`docs/extensions.md`).
+Raw reports: `results/level_up/`. Intervals are 95% and resample whole speeches. The model runs used an L4 with
 4-bit weights for every model, on 150 evenly spaced prospective speeches (`720,301` Trump tokens), so compare them only
 with each other. No model was trained.
-
-### Forecasts against betting prices (`market_benchmark.json`)
-Brier score on "will Trump say X" contracts from Kalshi and Polymarket; lower is better.
-
-| Time before the event | Contracts (events) | Price | Our history forecast | Best blend against the price |
-|---|---:|---:|---:|---|
-| Midnight before | `4,473` (`144`) | `0.1733` | `0.2173` | `+0.0018` `[-0.0007, +0.0042]` |
-| 24 hours | `1,317` (`30`) | `0.1583` | `0.2156` | `-0.0004` `[-0.0060, +0.0046]` |
-| 3 hours | `4,282` (`120`) | `0.1683` | `0.2245` | `-0.0004` `[-0.0025, +0.0017]` |
-| 1 hour | `4,545` (`123`) | `0.1651` | `0.2243` | `-0.0001` `[-0.0021, +0.0017]` |
-
-**Null result: nothing beats the market price.** Two false gains were caught on the way: Kalshi prices read 100 times too
-small, and event titles written after the speech.
-
-### Does betting change what he says? (`listing_test_both.json`, `mechanism_followup.json`)
-Percentage points, listed word against a control word, covered speech against 14 earlier periods. Elkobi and Karell report
-such a jump and read it as an effect of betting.
-
-| | Other form of the word | Similar word (BERT) |
-|---|---|---|
-| All listings | `+17.8` `[13.1, 22.1]` | `+9.2` `[7.5, 11.0]` |
-| First listing of each word | `+25.2` `[16.1, 33.7]` | `+17.1` `[14.1, 20.1]` |
-| Unlisted words picked by our listing rule, same speeches | `+1.1` `[-1.3, 3.5]` | `-1.2` `[-2.5, 0.2]` |
-| Rule-picked words in 2017-2020, before these markets | `-0.8` `[-2.5, 0.7]` | `-1.7` `[-2.9, -0.5]` |
-
-- The jump replicates, and choosing timely words does not explain it.
-- Same speech, same forecast: listed words are said `12.5` points `[11.0, 14.0]` more often than unlisted ones.
-- The details do not look like words said to settle bets: single mentions do not rise (`+0.4` `[-0.6, 1.5]`), five or more
-  do (`+4.7` `[3.8, 5.6]`), and more money does not mean a larger excess (`-2.3` points per tenfold `[-4.9, 0.2]`).
-- **Open:** no excess at 2024 campaign rallies (`-1.5` `[-5.1, 2.0]`), a clear one at rallies as president (`+11.3`
-  `[8.4, 14.3]`; `+10.2` `[6.4, 14.1]` at the campaign's mix of forecasts). *Mostly explained below.*
 
 ### Where recent posts help (`word_classes_27b.json`, `word_classes_9b.json`)
 - Correct header against no posts: `+0.0020` BPB `[0.0017, 0.0024]` for the 27B, `+0.0017` `[0.0014, 0.0020]` for the 9B.
@@ -219,34 +188,15 @@ The memory of all earlier speeches needs each transcript within a day; official 
 late transcripts*). No test speech is a near-copy of an earlier one.
 
 ### Not run yet
-- [ ] Simulated speeches as word forecasts, and whether a model that knows nothing about the bets also prefers the listed
-  words. Needs a GPU with 40 GB or more.
+- [ ] Simulated speeches as word forecasts. Needs a GPU with 40 GB or more.
 - [ ] Models for other speakers, and a quote check against fakes written by our own 27B.
 
 ---
 
 ## 2026-12-25, evening: Checks that need no GPU
 
-Code: `slf/markets/controls.py`, `scripts/run_cpu_checks.sh`. Raw reports: `results/level_up/controls.json`,
-`quote_check_hard.json`, `mixing_late.json`. Full text: `docs/word_markets.md`, `docs/extensions.md`.
-
-### Listed words most likely rise because they belong to the event
-Contracts pay on what Trump says, so an effect of betting should be his alone. Extra chance that 300 words contain a listed
-word, against unlisted words with the same forecast and the 14 events before (`112` events, `3,247` words), in points:
-
-| Trump | Guests and officials | Mostly reporters | Trump minus guests | Trump minus all others |
-|---|---|---|---|---|
-| `+1.7` `[1.3, 2.2]` | `+2.2` `[1.5, 3.1]` | `+1.6` `[-0.0, 3.3]` | `-0.7` `[-1.4, 0.0]` | `+0.4` `[-0.3, 1.1]` |
-
-- The same with samples of `150` and `600` words. Counting only mentions before the other side's first one, guests still
-  gain `+1.0` `[0.5, 1.4]`, but he is ahead by `+0.8` `[0.1, 1.4]`; he usually opens the event.
-- Words never listed before gain most (`+24.7` `[21.2, 28.0]`), words listed for 20 or more earlier speeches least (`+7.9`
-  `[5.7, 10.0]`). Learning which words pay would give the opposite.
-- Words added to a list 6 hours later or more gain as much as its first words (`+1.8` `[-1.9, 5.4]`).
-- The rally puzzle was mostly our forecast. Matched on use at his last 14 rallies, both periods show a jump: campaign `+6.7`
-  `[3.0, 10.5]`, presidency `+10.1` `[7.1, 12.8]`.
-- This does not prove that betting never changes a word: up to `1.1` points at 300 words stays possible, and the guest test
-  does not cover rallies.
+Code: `scripts/run_cpu_checks.sh`. Raw reports: `results/level_up/quote_check_hard.json`, `mixing_late.json`.
+Full text: `docs/extensions.md`.
 
 ### Quote check: a fair rival ties, both together win
 Rival trained on the guests, officials and reporters of his earlier events. AUC against such people, 60 tokens: ours `0.913`

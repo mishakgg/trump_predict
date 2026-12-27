@@ -10,7 +10,7 @@ Supported calibrators:
   2. PlattScaler: affine logistic calibration sigma(a * z + b) on validation logits.
   3. LogOddsStacker: L2-regularized logistic stacking meta-model combining
      [model_logit, mentioned_in_prefix, mentioned_in_recent_posts, progress_frac,
-     logit(historical_base_rate)] + optional market_logit.
+     logit(historical_base_rate)].
 """
 
 from __future__ import annotations
@@ -392,19 +392,10 @@ def _extract_model_logit(rec: Mapping[str, Any], eps: float = 1e-6) -> float:
     )
 
 
-def _extract_market_logit(rec: Mapping[str, Any], eps: float = 1e-6) -> float:
-    if "market_logit" in rec and rec["market_logit"] is not None:
-        return float(rec["market_logit"])
-    if "market_prob" in rec and rec["market_prob"] is not None:
-        return float(prob_to_logit([float(rec["market_prob"])], eps=eps)[0])
-    return 0.0
-
-
 def extract_stacker_features(
     records: Sequence[Mapping[str, Any]],
     *,
     feature_names: Optional[Sequence[str]] = None,
-    include_market_logit: bool = False,
     eps: float = 1e-6,
 ) -> Tuple[np.ndarray, List[str]]:
     """Build feature matrix for LogOddsStacker from canonical keyword task/prediction records.
@@ -415,12 +406,9 @@ def extract_stacker_features(
       - mentioned_in_recent_posts (bool/int/float)
       - progress_frac (float in [0, 1])
       - historical_base_rate (float in [0, 1]) -> converted to base_rate_logit
-      - optional market_logit (or market_prob)
     """
     if feature_names is None:
         cols = list(DEFAULT_STACKER_FEATURES)
-        if include_market_logit:
-            cols.append("market_logit")
     else:
         cols = list(feature_names)
 
@@ -442,8 +430,6 @@ def extract_stacker_features(
                 else:
                     br = float(rec.get("historical_base_rate", 0.5))
                     row.append(float(prob_to_logit([br], eps=eps)[0]))
-            elif col == "market_logit":
-                row.append(_extract_market_logit(rec, eps=eps))
             else:
                 val = rec.get(col, 0.0)
                 row.append(0.0 if val is None else float(val))
@@ -458,25 +444,22 @@ class LogOddsStacker:
 
     Default features:
       [model_logit, mentioned_in_prefix, mentioned_in_recent_posts,
-       progress_frac, base_rate_logit] (+ optional market_logit).
+       progress_frac, base_rate_logit].
     """
 
     def __init__(
         self,
         C: float = 1.0,
-        include_market_logit: bool = False,
         feature_names: Optional[Sequence[str]] = None,
         tune_c: bool = False,
         c_grid: Sequence[float] = (0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0),
         eps: float = 1e-6,
     ) -> None:
         self.C = float(C)
-        self.include_market_logit = bool(include_market_logit)
         self.feature_names: List[str] = (
             list(feature_names)
             if feature_names is not None
             else list(DEFAULT_STACKER_FEATURES)
-            + (["market_logit"] if include_market_logit else [])
         )
         self.tune_c = bool(tune_c)
         self.c_grid = tuple(float(c) for c in c_grid)
@@ -550,7 +533,6 @@ class LogOddsStacker:
         X, cols = extract_stacker_features(
             records,
             feature_names=self.feature_names,
-            include_market_logit=self.include_market_logit,
             eps=self.eps,
         )
         if y_true is None:
@@ -568,7 +550,6 @@ class LogOddsStacker:
         X, _ = extract_stacker_features(
             records,
             feature_names=self.feature_names,
-            include_market_logit=self.include_market_logit,
             eps=self.eps,
         )
         return self.predict_proba_matrix(X)
@@ -580,7 +561,6 @@ class LogOddsStacker:
         return {
             "type": "log_odds_stacker",
             "C": self.C,
-            "include_market_logit": self.include_market_logit,
             "feature_names": list(self.feature_names),
             "coef": [float(c) for c in self.coef_],
             "intercept": float(self.intercept_),
@@ -592,7 +572,6 @@ class LogOddsStacker:
     def from_dict(cls, data: Mapping[str, Any]) -> "LogOddsStacker":
         obj = cls(
             C=float(data.get("C", 1.0)),
-            include_market_logit=bool(data.get("include_market_logit", False)),
             feature_names=list(data["feature_names"]),
             eps=float(data.get("eps", 1e-6)),
         )
@@ -680,7 +659,6 @@ def run_calibration_pipeline(
     methods: Sequence[str] = ("temperature", "platt", "stacker"),
     stacker_c: float = 1.0,
     tune_stacker_c: bool = False,
-    use_market_logit: bool = False,
     n_bins: int = 10,
 ) -> Tuple[Dict[str, Any], Dict[str, Any], Optional[List[Dict[str, Any]]]]:
     """Fit calibrators strictly on validation records and evaluate on val & test."""
@@ -755,7 +733,6 @@ def run_calibration_pipeline(
         elif m == "stacker":
             cal = LogOddsStacker(
                 C=stacker_c,
-                include_market_logit=use_market_logit,
                 tune_c=tune_stacker_c,
             ).fit(val_records, y_val)
             calibrators_serialized["stacker"] = cal.to_dict()
@@ -817,11 +794,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Tune stacker C via stratified CV strictly inside val split.",
     )
-    parser.add_argument(
-        "--use-market-logit",
-        action="store_true",
-        help="Include market_logit feature in LogOddsStacker.",
-    )
     parser.add_argument("--n-bins", type=int, default=10, help="Number of bins for ECE/reliability curve.")
     return parser
 
@@ -846,7 +818,6 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         methods=args.methods,
         stacker_c=args.stacker_c,
         tune_stacker_c=args.tune_stacker_c,
-        use_market_logit=args.use_market_logit,
         n_bins=args.n_bins,
     )
 
